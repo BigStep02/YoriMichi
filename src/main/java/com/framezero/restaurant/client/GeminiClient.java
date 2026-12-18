@@ -53,7 +53,7 @@ public class GeminiClient {
                 .toList();
     }
 
-    public AiSummaryDto summarize(List<ReviewDto> reviews) {
+    public AiSummaryDto summarize(List<ReviewDto> reviews, String lang) {
         if (isKeyMissing()) { log.debug("[AI] 키 없음"); return null; }
         if (reviews == null || reviews.isEmpty()) { log.info("[AI] 리뷰 0개라 요약 안 함"); return null; }
 
@@ -67,50 +67,79 @@ public class GeminiClient {
         log.info("[AI] 리뷰 {}개로 요약 요청", reviews.size());
 
         var prompt = """
-                다음은 일본 음식점의 구글 리뷰야. 한국인 여행자 관점에서 요약해.
+                다음은 일본 음식점의 구글 리뷰야. %s 관점에서 요약해.
                 JSON으로만 답해: {"pros":[최대 2개], "cons":[최대 1개], "menus":[리뷰에 나온 메뉴 최대 2개]}
-                각 항목은 20자 이내 한국어. 리뷰에 없는 내용은 지어내지 마.
+                각 항목은 20자 이내 %s. 리뷰에 없는 내용은 지어내지 마.
 
-                %s""".formatted(reviewText);
+                %s""".formatted(viewerOf(lang), langName(lang), reviewText);
         return callGemini(prompt);
     }
 
-    public AiSummaryDto summarizeFromGoogleSummary(String englishSummary) {
+    public AiSummaryDto summarizeFromGoogleSummary(String englishSummary, String lang) {
         if (isKeyMissing()) { log.debug("[AI] 키 없음"); return null; }
         if (englishSummary == null || englishSummary.isBlank()) { log.debug("[AI] Google 요약 없음"); return null; }
         log.info("[AI] Google 요약 기반 번역 요청");
 
         var prompt = """
-                다음은 Google 지도 리뷰를 요약한 영어 문장이야. 한국인 여행자 관점에서 JSON으로만 답해:
-                {"pros":[최대 2개], "cons":[최대 1개], "menus":[문장에 나온 메뉴 최대 2개], "fullKo":"입력 문장 전체를 자연스러운 한국어로 번역"}
-                pros/cons/menus 각 항목은 20자 이내 한국어. 문장에 없는 내용은 절대 지어내지 마. 아쉬운 점이 문장에 없으면 cons는 빈 배열.
-                fullKo는 원문 내용을 그대로 번역하고 추가·생략 금지.
+                다음은 Google 지도 리뷰를 요약한 영어 문장이야. %s 관점에서 JSON으로만 답해:
+                {"pros":[최대 2개], "cons":[최대 1개], "menus":[문장에 나온 메뉴 최대 2개], "fullKo":"입력 문장 전체를 자연스러운 %s(으)로 옮긴 문장"}
+                pros/cons/menus 각 항목은 20자 이내 %s. 문장에 없는 내용은 절대 지어내지 마. 아쉬운 점이 문장에 없으면 cons는 빈 배열.
+                fullKo는 원문 내용을 그대로 옮기고 추가·생략 금지. (필드 이름은 fullKo 그대로, 값만 %s)
 
-                %s""".formatted(englishSummary);
+                %s""".formatted(viewerOf(lang), langName(lang), langName(lang), langName(lang), englishSummary);
         return callGemini(prompt);
     }
 
+    /** 지원 언어 코드 → 프롬프트용 언어 이름 (모르면 한국어) */
+    public static String langName(String lang) {
+        return switch (lang == null ? "ko" : lang) {
+            case "ja" -> "일본어";
+            case "en" -> "영어";
+            case "zh-CN" -> "중국어 간체";
+            case "zh-TW" -> "중국어 번체";
+            default -> "한국어";
+        };
+    }
+
+    private static String viewerOf(String lang) {
+        return switch (lang == null ? "ko" : lang) {
+            case "ja" -> "일본 현지인";
+            case "en", "zh-CN", "zh-TW" -> "일본에 사는 외국인";
+            default -> "한국인 여행자";
+        };
+    }
+
     private AiSummaryDto callGemini(String prompt) {
+        return callGemini(prompt, 600, AiSummaryDto.class);
+    }
+
+    /** 임의 JSON 응답용 (번역 등). 실패 시 null */
+    public <T> T generateJson(String prompt, int maxOutputTokens, Class<T> type) {
+        if (isKeyMissing()) { log.debug("[AI] 키 없음"); return null; }
+        return callGemini(prompt, maxOutputTokens, type);
+    }
+
+    private <T> T callGemini(String prompt, int maxOutputTokens, Class<T> type) {
         var body = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", 600)
+                "generationConfig", Map.of("responseMimeType", "application/json", "maxOutputTokens", maxOutputTokens)
         );
 
-        AiSummaryDto result = callPrimary(model, body);
+        T result = callPrimary(model, body, type);
         if (result != null) return result;
 
         for (String fb : fallbackModels()) {
-            result = callOnce(fb, body);
+            result = callOnce(fb, body, type);
             if (result != null) return result;
         }
         return null;
     }
 
     // 기본 모델: 503/429면 1.5초 후 1회 재시도, 타임아웃이면 재시도 없이 종료
-    private AiSummaryDto callPrimary(String modelName, Map<String, Object> body) {
+    private <T> T callPrimary(String modelName, Map<String, Object> body, Class<T> type) {
         long t = System.currentTimeMillis();
         try {
-            AiSummaryDto r = doCallGemini(modelName, body);
+            T r = doCallGemini(modelName, body, type);
             if (r != null) log.info("[AI] 성공 model={} {}ms", modelName, System.currentTimeMillis() - t);
             return r;
         } catch (Exception e) {
@@ -121,7 +150,7 @@ public class GeminiClient {
             try { Thread.sleep(1500); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return null; }
             long t2 = System.currentTimeMillis();
             try {
-                AiSummaryDto r = doCallGemini(modelName, body);
+                T r = doCallGemini(modelName, body, type);
                 if (r != null) log.info("[AI] 성공 model={} {}ms", modelName, System.currentTimeMillis() - t2);
                 return r;
             } catch (Exception e2) {
@@ -132,10 +161,10 @@ public class GeminiClient {
     }
 
     // 예비 모델: 각 1회만
-    private AiSummaryDto callOnce(String modelName, Map<String, Object> body) {
+    private <T> T callOnce(String modelName, Map<String, Object> body, Class<T> type) {
         long t = System.currentTimeMillis();
         try {
-            AiSummaryDto r = doCallGemini(modelName, body);
+            T r = doCallGemini(modelName, body, type);
             if (r != null) log.info("[AI] 성공 model={} {}ms", modelName, System.currentTimeMillis() - t);
             return r;
         } catch (Exception e) {
@@ -145,7 +174,7 @@ public class GeminiClient {
         }
     }
 
-    private AiSummaryDto doCallGemini(String modelName, Map<String, Object> body) throws Exception {
+    private <T> T doCallGemini(String modelName, Map<String, Object> body, Class<T> type) throws Exception {
         var response = restClient.post()
                 .uri(GENERATE_URL, modelName)
                 .header("x-goog-api-key", apiKey)
@@ -172,7 +201,7 @@ public class GeminiClient {
             }
         }
         log.debug("[AI] 응답 {}자", json != null ? json.length() : 0);
-        return objectMapper.readValue(json, AiSummaryDto.class);
+        return objectMapper.readValue(json, type);
     }
 
     private boolean isRateLimited(Exception e) {

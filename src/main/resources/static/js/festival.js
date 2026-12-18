@@ -6,6 +6,7 @@ import { regionKo } from './regions.js';
 import { icons, esc } from './icons.js';
 import { saveButton, syncSave, festKey } from './saved.js';
 import { t, isKo, nameOf, subNameOf, weekdays, fmtDay } from './i18n.js';
+import { translateContent } from './contenttr.js';
 
 renderHeader();
 
@@ -73,8 +74,9 @@ function render(f) {
   const period = f.startDate === f.endDate ? fullDate(f.startDate) : `${fullDate(f.startDate)} – ${endText}`;
 
   contentEl.innerHTML = `
-    ${f.description ? `<section class="f-sec"><h2>${t('어떤 축제예요?')}</h2><p>${esc(f.description)}</p></section>` : ''}
-    ${f.tips ? `<section class="f-sec"><h2>${t('이렇게 즐겨요')}</h2><p>${esc(f.tips)}</p></section>` : ''}
+    ${isKo ? '' : '<div class="tr-slot" data-tr-badge></div>'}
+    ${f.description ? `<section class="f-sec"><h2>${t('어떤 축제예요?')}</h2><p data-tr="description">${esc(f.description)}</p></section>` : ''}
+    ${f.tips ? `<section class="f-sec"><h2>${t('이렇게 즐겨요')}</h2><p data-tr="tips">${esc(f.tips)}</p></section>` : ''}
     <section class="f-sec">
       <h2>${t('한눈에')}</h2>
       <dl class="f-facts">
@@ -95,7 +97,7 @@ function render(f) {
 async function load() {
   if (!id || !/^\d+$/.test(id)) { renderError(t('잘못된 주소예요. 축제 목록에서 다시 선택해 주세요.')); return; }
   renderLoading();
-  try { render(await api(`/api/festivals/${id}`)); syncSave(contentEl); }
+  try { render(await api(`/api/festivals/${id}`)); syncSave(contentEl); translateContent(contentEl, 'FESTIVAL', id); }
   catch (e) { renderError(e.status === 404 ? t('해당 축제를 찾을 수 없어요.') : e.message); }
 }
 load();

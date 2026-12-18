@@ -2266,3 +2266,17 @@ a.r-item { text-decoration: none; color: inherit; }
 }
 .lang-note { margin: 14px 2px 2px; font-size: 12px; line-height: 1.6; color: var(--gray); }
 @media (prefers-reduced-motion: reduce) { .lang-opt, .lang-btn { transition: none; } }
+
+/* ── 본문 자동 번역 (3단계) ── */
+.tr-slot:empty { display: none; }
+.tr-slot { margin: 0 0 10px; }
+.tr-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px;
+  border: 1px solid rgba(242,193,78,.28); background: rgba(242,193,78,.08); color: #F6E3B4;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.tr-badge u { text-decoration: none; color: var(--gold); border-bottom: 1px dashed rgba(242,193,78,.55); }
+.tr-badge:hover, .tr-badge:focus-visible { border-color: var(--gold); background: rgba(242,193,78,.14); outline: none; }
+.tr-globe { font-size: 13px; line-height: 1; }
+.tr-wait { opacity: .55; transition: opacity .25s; }
+@media (prefers-reduced-motion: reduce) { .tr-badge, .tr-wait { transition: none; } }

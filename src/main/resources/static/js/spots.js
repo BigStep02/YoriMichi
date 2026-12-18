@@ -7,7 +7,7 @@ import { icons, esc, dpRun, dpShow, dpMount, bindCard, TITLE_ICONS } from './ico
 import { regionKo } from './regions.js';
 import { kindLabel, kindIcon, openSpotSheet } from './spotsheet.js';
 import { saveButton, syncSave, spotKey } from './saved.js';
-import { t, isKo, nameOf, subNameOf } from './i18n.js';
+import { t, isKo, nameOf, subNameOf, hoursText } from './i18n.js';
 
 renderHeader();
 document.querySelector('.draw-title')?.insertAdjacentHTML('afterbegin', `<span class="title-ic">${TITLE_ICONS.spot}</span>`);
@@ -88,9 +88,9 @@ function item(s, i, pick = false) {
         <span class="r-meta">
           <span class="sp-dist">${Number(s.distanceKm).toFixed(1)}km</span>
           <span class="sep">·</span><span>${esc(regionKo(s.prefecture, s.city))}</span>
-          ${s.hoursLabel ? `<span class="sep">·</span><span>${esc(s.hoursLabel)}</span>` : ''}
+          ${s.hoursLabel ? `<span class="sep">·</span><span>${esc(hoursText(s.hoursLabel))}</span>` : ''}
         </span>
-        ${pick && s.summary ? `<span class="dp-pick-sum">${esc(s.summary)}</span>` : ''}
+        ${isKo && pick && s.summary ? `<span class="dp-pick-sum">${esc(s.summary)}</span>` : ''}
       </span>
       ${pick ? '' : saveButton(spotKey(s.id), { type: 'SPOT', spotId: s.id }, 'mini')}
     </div>`;

@@ -59,7 +59,8 @@ public class SecurityConfig {
                                 "/api/spots/**",
                                 "/api/restaurants/**",
                                 "/api/meals/**",
-                                "/api/courses/**"
+                                "/api/courses/**",
+                                "/api/translations/**"
                         ).permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",

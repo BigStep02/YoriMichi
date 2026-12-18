@@ -4,7 +4,7 @@ import { mountSheet } from './sheet.js';
 import { icons, esc } from './icons.js';
 import { isMock } from './mock.js';
 import { saveButton, syncSave, restKey } from './saved.js';
-import { t, tHas, isKo, LOCALE } from './i18n.js';
+import { t, tHas, isKo, LOCALE, lang } from './i18n.js';
 
 const TABELOG = t('{site}에서 보기 ↗', { site: '<span lang="ja">食べログ</span>' });
 
@@ -125,7 +125,7 @@ export async function openRestaurantSheet(p, ctx = {}) {
     if (MOCK) { mockSummary().then(resolve); return; }
     setTimeout(() => {
       if (!wrap.isConnected) { resolve(null); return; }
-      api(`/api/restaurants/${encodeURIComponent(p.placeId)}/summary`, { auth: false })
+      api(`/api/restaurants/${encodeURIComponent(p.placeId)}/summary?lang=${encodeURIComponent(lang)}`, { auth: false })
         .catch(() => null)
         .then(resolve);
     }, 1500);
@@ -164,7 +164,7 @@ async function applySheetSummary(wrap, placeId, s, fallbackLink) {
       btn.textContent = t('불러오는 중…');
       btn.disabled = true;
       const retryS = MOCK ? await mockSummary()
-        : await api(`/api/restaurants/${encodeURIComponent(placeId)}/summary?retry=true`, { auth: false }).catch(() => null);
+        : await api(`/api/restaurants/${encodeURIComponent(placeId)}/summary?retry=true&lang=${encodeURIComponent(lang)}`, { auth: false }).catch(() => null);
       applySheetSummary(wrap, placeId, retryS, fallbackLink);
     });
   }

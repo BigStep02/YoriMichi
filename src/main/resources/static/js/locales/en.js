@@ -380,4 +380,15 @@ export default {
   '접근 권한이 없습니다.': "You don't have access.",
   '서버 오류가 발생했습니다.': 'Server error. Please try again.',
   '사용자를 찾을 수 없습니다.': 'User not found.',
+
+  // 3단계: 영업시간 틀·자동 번역
+  '24시간': 'Open 24 hours',
+  '날마다 다름': 'Varies by day',
+  '운영시간 확인': 'Check hours',
+  '오늘 휴무': 'Closed today',
+  '무휴': 'No closed days',
+  '운영': 'Open',
+  '자동 번역': 'Auto-translated',
+  '원문 보기': 'Show original',
+  '번역 보기': 'Show translation',
 };

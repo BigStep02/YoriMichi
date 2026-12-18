@@ -6,6 +6,7 @@ import { regionKo } from './regions.js';
 import { formatRange, dDayLabel } from './dates.js';
 import { saveButton, syncSave, festKey } from './saved.js';
 import { t, isKo, nameOf, subNameOf } from './i18n.js';
+import { translateContent } from './contenttr.js';
 
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null);
 
@@ -38,11 +39,13 @@ export async function openFestivalSheet(f) {
   const d = await api(`/api/festivals/${encodeURIComponent(f.id)}`, { auth: false }).catch(() => null);
   if (!wrap.isConnected) return;
   const el = wrap.querySelector('[data-fest-body]');
-  if (!d) { el.innerHTML = f.summary ? `<p class="sp-desc">${esc(f.summary)}</p>` : `<p class="ai-muted">${t('정보를 불러오지 못했어요')}</p>`; return; }
+  if (!d) { el.innerHTML = isKo && f.summary ? `<p class="sp-desc">${esc(f.summary)}</p>` : `<p class="ai-muted">${t('정보를 불러오지 못했어요')}</p>`; return; }
   const official = safeUrl(d.officialUrl);
   el.innerHTML = `
-    ${d.description ? `<p class="sp-desc">${esc(d.description)}</p>` : ''}
-    ${d.tips ? `<div class="ai-box"><div class="ai-head">${t('이렇게 즐겨요')}</div><p class="sp-desc">${esc(d.tips)}</p></div>` : ''}
+    ${isKo ? '' : '<div class="tr-slot" data-tr-badge></div>'}
+    ${d.description ? `<p class="sp-desc" data-tr="description">${esc(d.description)}</p>` : ''}
+    ${d.tips ? `<div class="ai-box"><div class="ai-head">${t('이렇게 즐겨요')}</div><p class="sp-desc" data-tr="tips">${esc(d.tips)}</p></div>` : ''}
     ${official ? `<a class="sp-official" href="${esc(official)}" target="_blank" rel="noopener"><span>${t('공식 사이트')}</span><span aria-hidden="true">↗</span></a>` : ''}
     <p class="attribution">${d.verifiedAt ? `${t('날짜 확인: {date}', { date: esc(String(d.verifiedAt).replaceAll('-', '.')) })} · ` : `${t('날짜는 예년 일정 기준이에요')} · `}${t('일정은 바뀔 수 있어요')}</p>`;
+  translateContent(el, 'FESTIVAL', d.id);
 }

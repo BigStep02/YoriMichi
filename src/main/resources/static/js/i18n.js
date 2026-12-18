@@ -71,6 +71,20 @@ export const fmtDay = (ymd, { year = false, weekday = true } = {}) =>
 export const weekdays = () => Array.from({ length: 7 }, (_, i) =>
   fmt({ weekday: lang === 'en' ? 'short' : 'narrow' }).format(new Date(Date.UTC(2023, 0, 1 + i))));   // 2023-01-01은 일요일
 
+// ── 서버가 만든 영업시간 문구 ('9–17 · 월화 휴무', '오늘 휴무', '24시간', '운영 · 무휴') ──
+const KR_DAY = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
+export function hoursText(label) {
+  if (!label || isKo) return label || '';
+  return label.split(' · ').map(part => {
+    const m = part.match(/^([일월화수목금토]+) 휴무$/);
+    if (m) {
+      const wd = weekdays();
+      return t('{days}요일 휴무', { days: [...m[1]].map(c => wd[KR_DAY[c]]).join('·') });
+    }
+    return t(part);
+  }).join(' · ');
+}
+
 // ── HTML에 박힌 글 바꾸기 ──
 const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
 const AFFIX = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su;   // '🏮 축제', '건너뛰기 ›', '· 지금 갈 수 있는 곳' → 앞뒤 기호는 두고 가운데만 찾음

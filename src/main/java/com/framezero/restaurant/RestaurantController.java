@@ -124,7 +124,10 @@ public class RestaurantController {
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]{10,300}$", message = "placeId 형식이 올바르지 않습니다")
             String placeId,
-            @RequestParam(defaultValue = "false") boolean retry) {
-        return restaurantService.summary(placeId, retry);
+            @RequestParam(defaultValue = "false") boolean retry,
+            @RequestParam(defaultValue = "ko")
+            @Pattern(regexp = "^(ko|ja|en|zh-CN|zh-TW)$", message = "지원하지 않는 언어입니다")
+            String lang) {
+        return restaurantService.summary(placeId, retry, lang);
     }
 }

@@ -5,7 +5,8 @@ import { regionKo } from './regions.js';
 import { icons, esc } from './icons.js';
 import { saveButton, syncSave, spotKey } from './saved.js';
 import { kindLabel, kindIcon, closedKo, spotMapsUrl } from './spotsheet.js';
-import { t, isKo, nameOf, subNameOf } from './i18n.js';
+import { t, isKo, nameOf, subNameOf, hoursText } from './i18n.js';
+import { translateContent } from './contenttr.js';
 
 renderHeader();
 
@@ -52,26 +53,27 @@ function render(d) {
     <div class="f-hero-kicker">${kicker}</div>
     <h1${isKo ? '' : ' lang="ja"'}>${esc(nameOf(d))}</h1>
     ${subNameOf(d) ? `<p class="f-hero-ja" lang="ja">${esc(subNameOf(d))}</p>` : ''}
-    <div class="f-hero-chips">${d.hoursLabel ? `<span>${t('오늘')} ${esc(d.hoursLabel)}</span>` : ''}<span>${esc(region)}</span></div>`;
+    <div class="f-hero-chips">${d.hoursLabel ? `<span>${t('오늘')} ${esc(hoursText(d.hoursLabel))}</span>` : ''}<span>${esc(region)}</span></div>`;
 
-  const fact = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  const fact = (k, v, tr) => v ? `<dt>${k}</dt><dd${tr ? ` data-tr="${tr}"` : ''}>${esc(v)}</dd>` : '';
   const seasons = d.seasons?.length
     ? `<details class="sp-season"><summary>${t('기간별 운영시간')}</summary>${d.seasons.map(x =>
-        `<div class="sp-row"><span class="sp-k">${esc(x.period)}</span><span>${esc(x.hours)}</span></div>`).join('')}</details>` : '';
+        `<div class="sp-row"><span class="sp-k">${esc(x.period)}</span><span>${esc(hoursText(x.hours))}</span></div>`).join('')}</details>` : '';
   const official = d.officialUrl ? safeUrl(d.officialUrl) : null;
   const near = `lat=${d.lat}&lng=${d.lng}&near=${encodeURIComponent(nameOf(d))}`;
 
   contentEl.innerHTML = `
-    ${d.description ? `<section class="f-sec"><h2>${t('어떤 곳이에요?')}</h2><p>${esc(d.description)}</p></section>` : ''}
-    ${d.tips ? `<section class="f-sec"><h2>${t('이렇게 즐겨요')}</h2><p>${esc(d.tips)}</p></section>` : ''}
+    ${isKo ? '' : '<div class="tr-slot" data-tr-badge></div>'}
+    ${d.description ? `<section class="f-sec"><h2>${t('어떤 곳이에요?')}</h2><p data-tr="description">${esc(d.description)}</p></section>` : ''}
+    ${d.tips ? `<section class="f-sec"><h2>${t('이렇게 즐겨요')}</h2><p data-tr="tips">${esc(d.tips)}</p></section>` : ''}
     <section class="f-sec">
       <h2>${t('한눈에')}</h2>
       <dl class="f-facts">
-        ${fact(t('오늘'), d.hoursLabel)}
+        ${fact(t('오늘'), hoursText(d.hoursLabel))}
         ${fact(t('휴무'), closedKo(d.closedDays))}
-        ${fact(t('요금'), d.feeNote)}
+        ${fact(t('요금'), d.feeNote, 'feeNote')}
         ${fact(t('지역'), region)}
-        ${fact(t('참고'), d.hoursNote)}
+        ${fact(t('참고'), d.hoursNote, 'hoursNote')}
         ${isKo && d.nameJa ? `<dt>현지 이름</dt><dd lang="ja">${esc(d.nameJa)}</dd>` : ''}
       </dl>
       ${seasons}
@@ -89,7 +91,7 @@ function render(d) {
 async function load() {
   if (!id || !/^\d+$/.test(id)) { renderError(t('잘못된 주소예요. 놀거리 목록에서 다시 선택해 주세요.')); return; }
   renderLoading();
-  try { render(await api(`/api/spots/${id}`, { auth: false })); syncSave(contentEl); }
+  try { render(await api(`/api/spots/${id}`, { auth: false })); syncSave(contentEl); translateContent(contentEl, 'SPOT', id); }
   catch (e) { renderError(e.status === 404 ? t('해당 놀거리를 찾을 수 없어요.') : e.message); }
 }
 load();

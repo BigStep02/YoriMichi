@@ -61,7 +61,7 @@ function card(f, later, save = false) {
         <div class="f-name"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(f))}</div>
         ${subNameOf(f) ? `<div class="f-ja" lang="ja">${esc(subNameOf(f))}</div>` : ''}
         <div class="f-meta">${formatRange(f.startDate, f.endDate, later)} · ${esc(regionKo(f.prefecture, f.city))} · ${Number(f.distanceKm).toFixed(1)}km</div>
-        ${!later && f.summary ? `<p class="f-sum">${esc(f.summary)}</p>` : ''}
+        ${isKo && !later && f.summary ? `<p class="f-sum">${esc(f.summary)}</p>` : ''}
       </div>
     </a>`;
   const btn = save ? saveButton(festKey(f.id), { type: 'FESTIVAL', festivalId: f.id }, 'mini') : '';

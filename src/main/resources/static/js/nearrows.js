@@ -4,7 +4,7 @@ import { icons, esc } from './icons.js';
 import { kindIcon, kindLabel } from './spotsheet.js';
 import { regionKo } from './regions.js';
 import { saveButton, festKey, spotKey } from './saved.js';
-import { t, isKo, fmtMonth, nameOf, subNameOf } from './i18n.js';
+import { t, isKo, fmtMonth, nameOf, subNameOf, hoursText } from './i18n.js';
 
 const JA = isKo ? '' : ' lang="ja"';   // 한국어가 아니면 제목이 일본어 원문
 
@@ -67,7 +67,7 @@ export function festCard(f) {
           <div class="f-name"${JA}>${esc(nameOf(f))}</div>
           ${subNameOf(f) ? `<div class="f-ja" lang="ja">${esc(subNameOf(f))}</div>` : ''}
           <div class="f-meta">${formatRange(f.startDate, f.endDate, false)} · ${esc(regionKo(f.prefecture, f.city))} · ${Number(f.distanceKm).toFixed(1)}km</div>
-          ${f.summary ? `<p class="f-sum">${esc(f.summary)}</p>` : ''}
+          ${isKo && f.summary ? `<p class="f-sum">${esc(f.summary)}</p>` : ''}
         </div>
       </a>
       ${saveButton(festKey(f.id), { type: 'FESTIVAL', festivalId: f.id }, 'mini')}
@@ -91,7 +91,7 @@ export function spotCard(s, i, { link = false } = {}) {
         <span class="r-meta">
           <span class="sp-dist">${Number(s.distanceKm).toFixed(1)}km</span>
           <span class="sep">·</span><span>${esc(regionKo(s.prefecture, s.city))}</span>
-          ${s.hoursLabel ? `<span class="sep">·</span><span>${esc(s.hoursLabel)}</span>` : ''}
+          ${s.hoursLabel ? `<span class="sep">·</span><span>${esc(hoursText(s.hoursLabel))}</span>` : ''}
         </span>
       </span>
       ${link ? '' : saveButton(spotKey(s.id), { type: 'SPOT', spotId: s.id }, 'mini')}

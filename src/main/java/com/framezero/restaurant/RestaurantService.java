@@ -180,8 +180,10 @@ public class RestaurantService {
         return dto;
     }
 
-    public SummaryResponse summary(String placeId, boolean retry) {
-        SummaryResponse cached = cache.getSummary(placeId);
+    public SummaryResponse summary(String placeId, boolean retry, String lang) {
+        // 한국어는 기존 캐시 키 그대로, 다른 언어는 placeId|lang
+        String key = "ko".equals(lang) ? placeId : placeId + "|" + lang;
+        SummaryResponse cached = cache.getSummary(key);
 
         if (!retry) {
             if (cached != null) return cached;
@@ -189,10 +191,10 @@ public class RestaurantService {
             // OK·NO_SOURCE 캐시는 재시도 불필요, 그대로 반환
             if (cached != null && !"FAILED".equals(cached.status())) return cached;
             // 20초 쿨다운 체크
-            if (!cache.isRetryAllowed(placeId)) {
+            if (!cache.isRetryAllowed(key)) {
                 return new SummaryResponse("FAILED", null, null, null, null, null, null, null, null);
             }
-            cache.markRetried(placeId);
+            cache.markRetried(key);
         }
 
         RestaurantDetailDto detailDto;
@@ -200,7 +202,7 @@ public class RestaurantService {
             detailDto = detail(placeId);
         } catch (Exception e) {
             var failed = new SummaryResponse("FAILED", null, null, null, null, null, null, null, null);
-            cache.putSummary(placeId, failed);
+            cache.putSummary(key, failed);
             return failed;
         }
 
@@ -210,13 +212,13 @@ public class RestaurantService {
         if ((googleSummaryText == null || googleSummaryText.isBlank()) && reviews.isEmpty()) {
             var noSource = new SummaryResponse("NO_SOURCE", null, null, null, null, null, null,
                     detailDto.reviewsUri(), null);
-            cache.putSummary(placeId, noSource);
+            cache.putSummary(key, noSource);
             return noSource;
         }
 
         AiSummaryDto aiSummary = (googleSummaryText != null && !googleSummaryText.isBlank())
-                ? geminiClient.summarizeFromGoogleSummary(googleSummaryText)
-                : geminiClient.summarize(reviews);
+                ? geminiClient.summarizeFromGoogleSummary(googleSummaryText, lang)
+                : geminiClient.summarize(reviews, lang);
 
         if (aiSummary == null) {
             var failed = new SummaryResponse("FAILED", null, null, null, null,
@@ -224,7 +226,7 @@ public class RestaurantService {
                     detailDto.reviewSummaryDisclosure(),
                     detailDto.reviewsUri(),
                     detailDto.reviewSummaryFlagUri());
-            cache.putSummary(placeId, failed);
+            cache.putSummary(key, failed);
             return failed;
         }
 
@@ -234,7 +236,7 @@ public class RestaurantService {
                 detailDto.reviewSummaryDisclosure(),
                 detailDto.reviewsUri(),
                 detailDto.reviewSummaryFlagUri());
-        cache.putSummary(placeId, ok);
+        cache.putSummary(key, ok);
         return ok;
     }
 

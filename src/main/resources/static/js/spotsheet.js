@@ -4,7 +4,8 @@ import { mountSheet } from './sheet.js';
 import { icons, esc, TORII } from './icons.js';
 import { regionKo } from './regions.js';
 import { saveButton, syncSave, spotKey } from './saved.js';
-import { t, isKo, weekdays, nameOf, subNameOf } from './i18n.js';
+import { t, isKo, weekdays, nameOf, subNameOf, hoursText } from './i18n.js';
+import { translateContent } from './contenttr.js';
 
 export const KIND_META = {
   SHRINE_TEMPLE: { label: '신사·절',       icon: TORII },
@@ -55,7 +56,7 @@ export async function openSpotSheet(s) {
     </div>`;
   const wrap = mountSheet(t('놀거리 정보'), body, { footer });
   syncSave(wrap);
-  if (!s.id) { wrap.querySelector('[data-spot-body]').innerHTML = s.summary ? `<p>${esc(s.summary)}</p>` : ''; return; }
+  if (!s.id) { wrap.querySelector('[data-spot-body]').innerHTML = isKo && s.summary ? `<p>${esc(s.summary)}</p>` : ''; return; }
 
   const d = await api(`/api/spots/${encodeURIComponent(s.id)}`, { auth: false }).catch(() => null);
   if (!wrap.isConnected) return;
@@ -63,19 +64,21 @@ export async function openSpotSheet(s) {
   if (!d) { el.innerHTML = `<p class="ai-muted">${t('정보를 불러오지 못했어요')}</p>`; return; }
 
   wrap.querySelector('[data-spot-map]').href = spotMapsUrl(d);
-  const row = (k, v) => v ? `<div class="sp-row"><span class="sp-k">${k}</span><span>${v}</span></div>` : '';
+  const row = (k, v, tr) => v ? `<div class="sp-row"><span class="sp-k">${k}</span><span${tr ? ` data-tr="${tr}"` : ''}>${v}</span></div>` : '';
   const seasons = d.seasons?.length
-    ? `<details class="sp-season"><summary>${t('기간별 운영시간')}</summary>${d.seasons.map(x => row(esc(x.period), esc(x.hours))).join('')}</details>` : '';
+    ? `<details class="sp-season"><summary>${t('기간별 운영시간')}</summary>${d.seasons.map(x => row(esc(x.period), esc(hoursText(x.hours)))).join('')}</details>` : '';
   el.innerHTML = `
     <section class="sp-info">
-      ${row(t('오늘'), esc(d.hoursLabel || ''))}
+      ${row(t('오늘'), esc(hoursText(d.hoursLabel)))}
       ${row(t('휴무'), esc(closedKo(d.closedDays)))}
-      ${row(t('요금'), esc(d.feeNote || ''))}
-      ${row(t('참고'), esc(d.hoursNote || ''))}
+      ${row(t('요금'), esc(d.feeNote || ''), 'feeNote')}
+      ${row(t('참고'), esc(d.hoursNote || ''), 'hoursNote')}
       ${seasons}
     </section>
-    ${d.description ? `<p class="sp-desc">${esc(d.description)}</p>` : ''}
-    ${d.tips ? `<div class="ai-box"><div class="ai-head">${t('알아두면 좋아요')}</div><p class="sp-desc">${esc(d.tips)}</p></div>` : ''}
+    ${isKo ? '' : '<div class="tr-slot" data-tr-badge></div>'}
+    ${d.description ? `<p class="sp-desc" data-tr="description">${esc(d.description)}</p>` : ''}
+    ${d.tips ? `<div class="ai-box"><div class="ai-head">${t('알아두면 좋아요')}</div><p class="sp-desc" data-tr="tips">${esc(d.tips)}</p></div>` : ''}
     ${d.officialUrl ? `<a class="sp-official" href="${esc(d.officialUrl)}" target="_blank" rel="noopener"><span>${t('공식 사이트')}</span><span aria-hidden="true">↗</span></a>` : ''}
     <p class="attribution">${t('운영시간·요금은 바뀔 수 있어요')}${d.verifiedAt ? ` · ${esc(t('{date} 확인', { date: d.verifiedAt }))}` : ''}</p>`;
+  translateContent(el, 'SPOT', d.id);
 }

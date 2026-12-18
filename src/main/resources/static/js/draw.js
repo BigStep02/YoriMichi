@@ -12,7 +12,7 @@ import { openRestaurantSheet, typeChip, tabelogUrl, priceLabel } from './rsheet.
 import { saveButton, syncSave, spotKey, festKey, restKey, courseKey } from './saved.js';
 import { openFestivalSheet } from './festsheet.js';
 import { isMock } from './mock.js';
-import { t, isKo, nameOf, subNameOf } from './i18n.js';
+import { t, isKo, nameOf, subNameOf, hoursText } from './i18n.js';
 
 renderHeader();
 document.getElementById('back-link').insertAdjacentHTML('afterbegin', icons.back());
@@ -361,7 +361,7 @@ function renderSpotStep(spot) {
     `<span class="cx-chip">${kindIcon(spot.kind)} ${esc(kindLabel(spot.kind))}</span>`,
     `<span class="cx-chip">${distKmLabel(spot.distanceKm)}</span>`,
     spot.openNow === true ? `<span class="cx-chip open">${t('영업 중')}</span>` : '',
-    spot.hoursLabel ? `<span class="cx-chip">${esc(spot.hoursLabel)}</span>` : '',
+    spot.hoursLabel ? `<span class="cx-chip">${esc(hoursText(spot.hoursLabel))}</span>` : '',
   ].filter(Boolean).join('');
 
   const main = spot.fromPlaces
@@ -378,7 +378,7 @@ function renderSpotStep(spot) {
         <h2 class="cx-name"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(spot))}</h2>
         ${subNameOf(spot) ? `<p class="cx-ja" lang="ja">${esc(subNameOf(spot))}</p>` : ''}
         <div class="cx-chips">${chips}</div>
-        ${spot.summary ? `<p class="cx-desc">${esc(spot.summary)}</p>` : ''}
+        ${isKo && spot.summary ? `<p class="cx-desc">${esc(spot.summary)}</p>` : ''}
         <div class="cx-actions">${main}${side}${spot.id && !spot.fromPlaces ? saveButton(spotKey(spot.id), { type: 'SPOT', spotId: spot.id }, 'ico') : ''}</div>
       </div>
     </li>`;
@@ -401,7 +401,7 @@ function renderFestivalStep(fest) {
         <h2 class="cx-name"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(fest))}</h2>
         ${subNameOf(fest) ? `<p class="cx-ja" lang="ja">${esc(subNameOf(fest))}</p>` : ''}
         <div class="cx-chips">${chips}</div>
-        ${fest.summary ? `<p class="cx-desc">${esc(fest.summary)}</p>` : ''}
+        ${isKo && fest.summary ? `<p class="cx-desc">${esc(fest.summary)}</p>` : ''}
         <div class="cx-actions">
           <button type="button" class="dp-main" data-fest-detail>${t('축제 자세히 보기')}</button>
           ${fest.officialUrl ? `<a class="dp-ico" href="${esc(fest.officialUrl)}" target="_blank" rel="noopener" aria-label="${t('공식 사이트')}" title="${t('공식 사이트')}">↗</a>` : ''}
