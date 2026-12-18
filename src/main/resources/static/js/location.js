@@ -1,41 +1,46 @@
 // 검색 기준 위치 결정: 현재 위치(일본 안) → 아니면 테스트 도시
+import { t, lang, isKo } from './i18n.js';
+
 export const TEST_CITIES = [
   // 홋카이도
-  { key: 'sapporo',   region: '홋카이도', name: '삿포로 (오도리)',    short: '삿포로',   lat: 43.0605, lng: 141.3545 },
-  { key: 'asahikawa', region: '홋카이도', name: '아사히카와',          short: '아사히카와', lat: 43.7628, lng: 142.3584 },
+  { key: 'sapporo',   region: '홋카이도', name: '삿포로 (오도리)',    short: '삿포로',   ja: '札幌', en: 'Sapporo', lat: 43.0605, lng: 141.3545 },
+  { key: 'asahikawa', region: '홋카이도', name: '아사히카와',          short: '아사히카와', ja: '旭川', en: 'Asahikawa', lat: 43.7628, lng: 142.3584 },
   // 도호쿠
-  { key: 'aomori',    region: '도호쿠',   name: '아오모리역',          short: '아오모리', lat: 40.8285, lng: 140.7340 },
-  { key: 'akita',     region: '도호쿠',   name: '아키타역',            short: '아키타',   lat: 39.7170, lng: 140.1290 },
-  { key: 'yokote',    region: '도호쿠',   name: '요코테역',            short: '요코테',   lat: 39.3110, lng: 140.5640 },
-  { key: 'sendai',    region: '도호쿠',   name: '센다이역',            short: '센다이',   lat: 38.2601, lng: 140.8822 },
+  { key: 'aomori',    region: '도호쿠',   name: '아오모리역',          short: '아오모리', ja: '青森', en: 'Aomori', lat: 40.8285, lng: 140.7340 },
+  { key: 'akita',     region: '도호쿠',   name: '아키타역',            short: '아키타',   ja: '秋田', en: 'Akita', lat: 39.7170, lng: 140.1290 },
+  { key: 'yokote',    region: '도호쿠',   name: '요코테역',            short: '요코테',   ja: '横手', en: 'Yokote', lat: 39.3110, lng: 140.5640 },
+  { key: 'sendai',    region: '도호쿠',   name: '센다이역',            short: '센다이',   ja: '仙台', en: 'Sendai', lat: 38.2601, lng: 140.8822 },
   // 간토
-  { key: 'tokyo',     region: '간토',     name: '도쿄 (아사쿠사)',     short: '도쿄',     lat: 35.7148, lng: 139.7967 },
-  { key: 'chichibu',  region: '간토',     name: '지치부',              short: '지치부',   lat: 35.9917, lng: 139.0856 },
-  { key: 'sawara',    region: '간토',     name: '사와라역',            short: '사와라',   lat: 35.8870, lng: 140.4990 },
+  { key: 'tokyo',     region: '간토',     name: '도쿄 (아사쿠사)',     short: '도쿄',     ja: '東京', en: 'Tokyo', lat: 35.7148, lng: 139.7967 },
+  { key: 'chichibu',  region: '간토',     name: '지치부',              short: '지치부',   ja: '秩父', en: 'Chichibu', lat: 35.9917, lng: 139.0856 },
+  { key: 'sawara',    region: '간토',     name: '사와라역',            short: '사와라',   ja: '佐原', en: 'Sawara', lat: 35.8870, lng: 140.4990 },
   // 주부
-  { key: 'takayama',  region: '주부',     name: '다카야마역',          short: '다카야마', lat: 36.1408, lng: 137.2522 },
-  { key: 'gujo',      region: '주부',     name: '군조하치만',          short: '군조',     lat: 35.7490, lng: 136.9610 },
-  { key: 'nagaoka',   region: '주부',     name: '나가오카역',          short: '나가오카', lat: 37.4470, lng: 138.8510 },
-  { key: 'kanazawa',  region: '주부',     name: '가나자와역',          short: '가나자와', lat: 36.5781, lng: 136.6478 },
-  { key: 'nagoya',    region: '주부',     name: '나고야 (사카에)',     short: '나고야',   lat: 35.1700, lng: 136.9080 },
+  { key: 'takayama',  region: '주부',     name: '다카야마역',          short: '다카야마', ja: '高山', en: 'Takayama', lat: 36.1408, lng: 137.2522 },
+  { key: 'gujo',      region: '주부',     name: '군조하치만',          short: '군조',     ja: '郡上', en: 'Gujo', lat: 35.7490, lng: 136.9610 },
+  { key: 'nagaoka',   region: '주부',     name: '나가오카역',          short: '나가오카', ja: '長岡', en: 'Nagaoka', lat: 37.4470, lng: 138.8510 },
+  { key: 'kanazawa',  region: '주부',     name: '가나자와역',          short: '가나자와', ja: '金沢', en: 'Kanazawa', lat: 36.5781, lng: 136.6478 },
+  { key: 'nagoya',    region: '주부',     name: '나고야 (사카에)',     short: '나고야',   ja: '名古屋', en: 'Nagoya', lat: 35.1700, lng: 136.9080 },
   // 간사이
-  { key: 'osaka',     region: '간사이',   name: '오사카 (도쇼마치)',   short: '오사카',   lat: 34.6905, lng: 135.5066 },
-  { key: 'dotonbori', region: '간사이',   name: '오사카 (도톤보리)',   short: '도톤보리', lat: 34.6687, lng: 135.5013 },
-  { key: 'kyoto',     region: '간사이',   name: '교토역',              short: '교토',     lat: 34.9858, lng: 135.7588 },
-  { key: 'nara',      region: '간사이',   name: '나라역',              short: '나라',     lat: 34.6851, lng: 135.8048 },
-  { key: 'nagahama',  region: '간사이',   name: '나가하마',            short: '나가하마', lat: 35.3780, lng: 136.2650 },
-  { key: 'himeji',    region: '간사이',   name: '히메지',              short: '히메지',   lat: 34.8270, lng: 134.6909 },
-  { key: 'katsuura',  region: '간사이',   name: '기이카쓰우라 (나치)', short: '나치',     lat: 33.6260, lng: 135.9420 },
+  { key: 'osaka',     region: '간사이',   name: '오사카 (도쇼마치)',   short: '오사카',   ja: '大阪', en: 'Osaka', lat: 34.6905, lng: 135.5066 },
+  { key: 'dotonbori', region: '간사이',   name: '오사카 (도톤보리)',   short: '도톤보리', ja: '道頓堀', en: 'Dotonbori', lat: 34.6687, lng: 135.5013 },
+  { key: 'kyoto',     region: '간사이',   name: '교토역',              short: '교토',     ja: '京都', en: 'Kyoto', lat: 34.9858, lng: 135.7588 },
+  { key: 'nara',      region: '간사이',   name: '나라역',              short: '나라',     ja: '奈良', en: 'Nara', lat: 34.6851, lng: 135.8048 },
+  { key: 'nagahama',  region: '간사이',   name: '나가하마',            short: '나가하마', ja: '長浜', en: 'Nagahama', lat: 35.3780, lng: 136.2650 },
+  { key: 'himeji',    region: '간사이',   name: '히메지',              short: '히메지',   ja: '姫路', en: 'Himeji', lat: 34.8270, lng: 134.6909 },
+  { key: 'katsuura',  region: '간사이',   name: '기이카쓰우라 (나치)', short: '나치',     ja: '那智', en: 'Nachi', lat: 33.6260, lng: 135.9420 },
   // 주고쿠·시코쿠
-  { key: 'izumo',     region: '주고쿠·시코쿠', name: '이즈모시역',     short: '이즈모',   lat: 35.3610, lng: 132.7560 },
-  { key: 'hiroshima', region: '주고쿠·시코쿠', name: '미야지마구치',   short: '미야지마', lat: 34.3120, lng: 132.3030 },
-  { key: 'tokushima', region: '주고쿠·시코쿠', name: '도쿠시마역',     short: '도쿠시마', lat: 34.0742, lng: 134.5517 },
-  { key: 'kochi',     region: '주고쿠·시코쿠', name: '고치역',         short: '고치',     lat: 33.5670, lng: 133.5430 },
+  { key: 'izumo',     region: '주고쿠·시코쿠', name: '이즈모시역',     short: '이즈모',   ja: '出雲', en: 'Izumo', lat: 35.3610, lng: 132.7560 },
+  { key: 'hiroshima', region: '주고쿠·시코쿠', name: '미야지마구치',   short: '미야지마', ja: '宮島', en: 'Miyajima', lat: 34.3120, lng: 132.3030 },
+  { key: 'tokushima', region: '주고쿠·시코쿠', name: '도쿠시마역',     short: '도쿠시마', ja: '徳島', en: 'Tokushima', lat: 34.0742, lng: 134.5517 },
+  { key: 'kochi',     region: '주고쿠·시코쿠', name: '고치역',         short: '고치',     ja: '高知', en: 'Kochi', lat: 33.5670, lng: 133.5430 },
   // 규슈·오키나와
-  { key: 'fukuoka',   region: '규슈·오키나와', name: '후쿠오카 (하카타)', short: '후쿠오카', lat: 33.5902, lng: 130.4207 },
-  { key: 'nagasaki',  region: '규슈·오키나와', name: '나가사키역',     short: '나가사키', lat: 32.7523, lng: 129.8700 },
-  { key: 'naha',      region: '규슈·오키나와', name: '나하 (국제거리)', short: '나하',    lat: 26.2150, lng: 127.6860 },
+  { key: 'fukuoka',   region: '규슈·오키나와', name: '후쿠오카 (하카타)', short: '후쿠오카', ja: '福岡', en: 'Fukuoka', lat: 33.5902, lng: 130.4207 },
+  { key: 'nagasaki',  region: '규슈·오키나와', name: '나가사키역',     short: '나가사키', ja: '長崎', en: 'Nagasaki', lat: 32.7523, lng: 129.8700 },
+  { key: 'naha',      region: '규슈·오키나와', name: '나하 (국제거리)', short: '나하',    ja: '那覇', en: 'Naha', lat: 26.2150, lng: 127.6860 },
 ];
+
+/** 화면 언어에 맞는 도시 짧은 이름 (일본어·중국어는 한자, 영어는 로마자) */
+export const cityName = (c) => (isKo ? (c.short || c.name) : lang === 'en' ? c.en : c.ja);
 
 const CITY_KEY = 'testCity';
 const MODE_KEY = 'locationMode'; // 'geo' = 현재 위치 우선, 'city' = 테스트 도시 고정
@@ -127,7 +132,7 @@ function devLocation() {
 
 function cityLocation(reason) {
   const c = getTestCity();
-  return { lat: c.lat, lng: c.lng, label: `${c.short} (테스트)`, source: 'test', reason };
+  return { lat: c.lat, lng: c.lng, label: t('{city} (테스트)', { city: cityName(c) }), source: 'test', reason };
 }
 
 /**
@@ -137,10 +142,10 @@ export async function getSearchLocation() {
   if (getLocationMode() === 'city') return cityLocation();
 
   const dev = devLocation();
-  if (dev) return { ...dev, label: '현재 위치 (시연)', source: 'geo' };
+  if (dev) return { ...dev, label: t('현재 위치 (시연)'), source: 'geo' };
 
   if (!window.isSecureContext) {
-    return cityLocation('HTTPS가 아니라 현재 위치를 쓸 수 없어요');
+    return cityLocation(t('HTTPS가 아니라 현재 위치를 쓸 수 없어요'));
   }
   // 최근에 받은 위치가 있으면 재사용 → 로그인 갔다 오는 등 페이지를 옮겨도 권한 팝업이 다시 안 뜸
   const cached = cachedGeo();
@@ -150,15 +155,15 @@ export async function getSearchLocation() {
     const pos = await currentPosition();
     const { latitude: lat, longitude: lng } = pos.coords;
     if (inJapan(lat, lng)) {
-      saveGeo({ lat, lng, label: '현재 위치', source: 'geo' });
-      return { lat, lng, label: '현재 위치', source: 'geo' };
+      saveGeo({ lat, lng, label: t('현재 위치'), source: 'geo' });
+      return { lat, lng, label: t('현재 위치'), source: 'geo' };
     }
-    const r = cityLocation('현재 위치가 일본 밖이라 테스트 도시로 찾아요');
+    const r = cityLocation(t('현재 위치가 일본 밖이라 테스트 도시로 찾아요'));
     saveGeo(r);
     return r;
   } catch (e) {
     const denied = e && e.code === 1;
-    const r = cityLocation(denied ? '위치 권한이 없어 테스트 도시로 찾아요' : '현재 위치를 못 가져와 테스트 도시로 찾아요');
+    const r = cityLocation(denied ? t('위치 권한이 없어 테스트 도시로 찾아요') : t('현재 위치를 못 가져와 테스트 도시로 찾아요'));
     if (denied) saveGeo(r); // 거부했으면 이번 접속 동안은 다시 묻지 않음
     return r;
   }

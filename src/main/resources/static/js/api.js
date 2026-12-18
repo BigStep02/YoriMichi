@@ -1,4 +1,5 @@
 // fetch 래퍼: 토큰 자동 첨부, JSON 에러 → Error, 401 → 토큰 삭제
+import { t } from './i18n.js';
 const TOKEN_KEY = 'token';
 
 export function getToken() {
@@ -39,7 +40,7 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.', 0, 'NETWORK');
+    throw new ApiError(t('서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.'), 0, 'NETWORK');
   }
 
   const text = await res.text();
@@ -50,7 +51,7 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 
   if (!res.ok) {
     if (res.status === 401) clearToken();
-    const message = data?.message || `요청에 실패했어요 (${res.status})`;
+    const message = (data?.message && t(data.message)) || t('요청에 실패했어요 ({status})', { status: res.status });
     throw new ApiError(message, res.status, data?.code);
   }
   return data;

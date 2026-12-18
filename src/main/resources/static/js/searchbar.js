@@ -3,6 +3,7 @@ import { getSearchLocation, getLocationMode, getTestCity, setLocationChoice } fr
 import { todayTokyo, addDays, isValidYmd } from './dates.js';
 import { icons } from './icons.js';
 import { openLocationSheet, openDateSheet } from './sheet.js';
+import { t } from './i18n.js';
 
 const RANGE_KEY = 'dateRange';
 
@@ -45,12 +46,12 @@ export function mountSearchBar(el, onChange, { dates = true } = {}) {
     <div class="row">
       <button type="button" class="chip" data-open="loc" aria-haspopup="dialog">
         <i class="chip-mon" aria-hidden="true">${icons.pin()}</i>
-        <span class="chip-tx"><small>어디서</small><span data-loc-label>위치 확인 중…</span></span>
+        <span class="chip-tx"><small>${t('어디서')}</small><span data-loc-label>${t('위치 확인 중…')}</span></span>
       </button>
       ${dates ? `
       <button type="button" class="chip" data-open="date" aria-haspopup="dialog">
         <i class="chip-mon" aria-hidden="true">${icons.calendar()}</i>
-        <span class="chip-tx"><small>언제</small><span data-date-label></span></span>
+        <span class="chip-tx"><small>${t('언제')}</small><span data-date-label></span></span>
       </button>` : ''}
     </div>
     <p class="loc-note" data-loc-note hidden></p>`;
@@ -72,7 +73,7 @@ export function mountSearchBar(el, onChange, { dates = true } = {}) {
   const emit = () => { if (state.loc) onChange({ ...state }); };
 
   const resolveLocation = async () => {
-    $('[data-loc-label]').textContent = '위치 확인 중…';
+    $('[data-loc-label]').textContent = t('위치 확인 중…');
     state.loc = await getSearchLocation();
     $('[data-loc-label]').textContent = state.loc.label;
     const note = $('[data-loc-note]');

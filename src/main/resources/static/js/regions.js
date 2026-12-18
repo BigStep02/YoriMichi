@@ -1,4 +1,6 @@
-// 일본 지명 → 한국어 표기 (화면 표시용). 목록에 없으면 원문 그대로.
+// 일본 지명 → 화면 언어 표기. 한국어·영어는 바꾸고, 일본어·중국어는 한자 원문 그대로. 목록에 없으면 원문.
+import { lang } from './i18n.js';
+
 const PREF = {
   北海道: '홋카이도', 青森県: '아오모리', 岩手県: '이와테', 宮城県: '미야기', 秋田県: '아키타', 山形県: '야마가타', 福島県: '후쿠시마',
   茨城県: '이바라키', 栃木県: '도치기', 群馬県: '군마', 埼玉県: '사이타마', 千葉県: '지바', 東京都: '도쿄', 神奈川県: '가나가와',
@@ -23,8 +25,42 @@ const CITY = {
   横手市: '요코테시', 男鹿市: '오가시', 秋田市: '아키타시', 長崎市: '나가사키시', 青森市: '아오모리시', 高知市: '고치시',
 };
 
-/** '島根県', '出雲市' → '시마네 이즈모시' */
+const PREF_EN = {
+  北海道: 'Hokkaido', 青森県: 'Aomori', 岩手県: 'Iwate', 宮城県: 'Miyagi', 秋田県: 'Akita', 山形県: 'Yamagata', 福島県: 'Fukushima',
+  茨城県: 'Ibaraki', 栃木県: 'Tochigi', 群馬県: 'Gunma', 埼玉県: 'Saitama', 千葉県: 'Chiba', 東京都: 'Tokyo', 神奈川県: 'Kanagawa',
+  新潟県: 'Niigata', 富山県: 'Toyama', 石川県: 'Ishikawa', 福井県: 'Fukui', 山梨県: 'Yamanashi', 長野県: 'Nagano',
+  岐阜県: 'Gifu', 静岡県: 'Shizuoka', 愛知県: 'Aichi', 三重県: 'Mie',
+  滋賀県: 'Shiga', 京都府: 'Kyoto', 大阪府: 'Osaka', 兵庫県: 'Hyogo', 奈良県: 'Nara', 和歌山県: 'Wakayama',
+  鳥取県: 'Tottori', 島根県: 'Shimane', 岡山県: 'Okayama', 広島県: 'Hiroshima', 山口県: 'Yamaguchi',
+  徳島県: 'Tokushima', 香川県: 'Kagawa', 愛媛県: 'Ehime', 高知県: 'Kochi',
+  福岡県: 'Fukuoka', 佐賀県: 'Saga', 長崎県: 'Nagasaki', 熊本県: 'Kumamoto', 大分県: 'Oita', 宮崎県: 'Miyazaki', 鹿児島県: 'Kagoshima', 沖縄県: 'Okinawa',
+};
+
+const CITY_EN = {
+  京都市: 'Kyoto', '京都市左京区（鞍馬）': 'Sakyo, Kyoto (Kurama)', 京都市東山区: 'Higashiyama, Kyoto',
+  唐津市: 'Karatsu', 姫路市: 'Himeji', 小樽市: 'Otaru', 旭川市: 'Asahikawa', 札幌市中央区: 'Chuo, Sapporo',
+  香取市: 'Katori', 那智勝浦町: 'Nachikatsuura', 川越市: 'Kawagoe', 秩父市: 'Chichibu',
+  大阪市中央区: 'Chuo, Osaka', 大阪市北区: 'Kita, Osaka', 大阪市浪速区: 'Naniwa, Osaka', 岸和田市: 'Kishiwada',
+  奈良市: 'Nara', 仙台市青葉区: 'Aoba, Sendai', 富山市: 'Toyama', 山形市: 'Yamagata',
+  郡上市: 'Gujo', 高山市: 'Takayama', 出雲市: 'Izumo', 廿日市市: 'Hatsukaichi (Miyajima)', 徳島市: 'Tokushima',
+  新居浜市: 'Niihama', 西条市: 'Saijo', 名古屋市中区: 'Naka, Nagoya', 長岡市: 'Nagaoka',
+  台東区: 'Taito (Asakusa)', '台東区・墨田区': 'Taito & Sumida', 沖縄市: 'Okinawa City', 那覇市: 'Naha',
+  長浜市: 'Nagahama', 金沢市: 'Kanazawa', 太宰府市: 'Dazaifu', 福岡市博多区: 'Hakata, Fukuoka',
+  横手市: 'Yokote', 男鹿市: 'Oga', 秋田市: 'Akita', 長崎市: 'Nagasaki', 青森市: 'Aomori', 高知市: 'Kochi',
+};
+
+/** '島根県', '出雲市' → '시마네 이즈모시' / 'Izumo, Shimane' / '島根県 出雲市' (이름은 예전 그대로 둠) */
 export function regionKo(prefecture, city) {
+  if (lang === 'en') {
+    const p = prefecture ? (PREF_EN[prefecture] || prefecture) : '';
+    const c = city ? (CITY_EN[city] || city) : '';
+    if (p && c.includes(p)) return c;   // 'Chuo, Osaka' + 'Osaka' 겹침
+    return [c, p].filter(Boolean).join(', ');
+  }
+  if (lang !== 'ko') {
+    if (prefecture && city?.startsWith(prefecture.replace(/[都府県]$/, ''))) return city;   // 京都府 京都市 → 京都市
+    return [prefecture, city].filter(Boolean).join(' ');
+  }
   const p = prefecture ? (PREF[prefecture] || prefecture) : '';
   const c = city ? (CITY[city] || city) : '';
   // '오사카 오사카시 주오구'처럼 겹치면 도도부현 생략

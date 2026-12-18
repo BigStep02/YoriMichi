@@ -1,6 +1,8 @@
 // 앱처럼 페이지 이동: 3D 배경(canvas)은 그대로 두고 내용만 바꿔 끼움 → 3D를 다시 만들지 않아서 끊기지 않음
 // 실패하면 언제든 평소처럼 페이지를 새로 불러옴.
 import './mock.js';   // ?mock=1 을 어느 페이지에서 들어와도 기억하고 MOCK 표시
+import { translateDom } from './i18n.js';
+translateDom();   // HTML에 박힌 한국어 문구 → 고른 언어
 const PAGES = new Set(['/', '/index.html', '/draw.html', '/festivals.html', '/festival.html', '/restaurants.html', '/spots.html', '/spot.html', '/nearby.html', '/saved.html', '/login.html']);
 const SKIP_SCRIPTS = /\/js\/(router|pwa)\.js$/;   // 한 번만 실행하면 되는 것
 
@@ -65,6 +67,7 @@ async function go(href, { push, y = 0 }) {
     if (push) { history.replaceState({ ...(history.state || {}), spa: true, y: scrollY }, ''); history.pushState({ spa: true, y: 0 }, '', href); }
     window.__spaPrev = window.__spaCur || document.referrer; window.__spaCur = href;
     swap(doc);
+    translateDom();
     scrollTo(0, y);
     await runScripts(doc, my);
     document.dispatchEvent(new Event('spa:enter'));

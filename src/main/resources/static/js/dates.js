@@ -1,4 +1,5 @@
 // 날짜 유틸 — 모든 날짜는 'yyyy-MM-dd' 문자열, 기준 시간대 Asia/Tokyo
+import { t } from './i18n.js';
 const TOKYO = 'Asia/Tokyo';
 
 /** Asia/Tokyo 기준 오늘 (yyyy-MM-dd) */
@@ -52,8 +53,8 @@ export function formatRange(from, to, withYear = false) {
 
 /** 서버의 dDay/ongoing → 배지 문구 */
 export function dDayLabel(dDay, ongoing) {
-  if (ongoing) return '진행 중';
+  if (ongoing) return t('진행 중');
   if (dDay > 0) return `D-${dDay}`;
   if (dDay === 0) return 'D-DAY';
-  return '종료';
+  return t('종료');
 }

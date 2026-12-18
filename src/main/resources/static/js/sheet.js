@@ -1,5 +1,6 @@
 // 아래에서 올라오는 시트: 지역 고르기 / 날짜(기간) 고르기
-import { TEST_CITIES } from './location.js';
+import { TEST_CITIES, cityName } from './location.js';
+import { t, fmtDay, fmtMonth, weekdays, lang } from './i18n.js';
 import { todayTokyo, addDays } from './dates.js';
 import { esc } from './icons.js';
 import { enableSheetSwipe, enableHSwipe } from './swipe.js';
@@ -16,7 +17,7 @@ export function mountSheet(title, bodyHtml, { footer = '' } = {}) {
       <div class="sheet-grip" aria-hidden="true"></div>
       <header class="sheet-head">
         <h2>${esc(title)}</h2>
-        <button type="button" class="sheet-x" data-close aria-label="닫기">✕</button>
+        <button type="button" class="sheet-x" data-close aria-label="${t('닫기')}">✕</button>
       </header>
       <div class="sheet-body">${bodyHtml}</div>
       ${footer ? `<footer class="sheet-foot">${footer}</footer>` : ''}
@@ -51,18 +52,18 @@ export function openLocationSheet(current, onPick) {
   const body = `
     <button type="button" class="loc-geo${current === 'geo' ? ' on' : ''}" data-v="geo">
       <span class="geo-dot" aria-hidden="true"></span>
-      <span><b>현재 위치</b><small>일본 밖이면 테스트 도시로 찾아요</small></span>
+      <span><b>${t('현재 위치')}</b><small>${t('일본 밖이면 테스트 도시로 찾아요')}</small></span>
     </button>
-    <p class="sheet-label">테스트 도시</p>
+    <p class="sheet-label">${t('테스트 도시')}</p>
     ${regions.map(r => `
       <div class="region">
-        <div class="region-name">${esc(r)}</div>
+        <div class="region-name">${esc(t(r))}</div>
         <div class="city-grid">
           ${TEST_CITIES.filter(c => c.region === r).map(c => `
-            <button type="button" class="city${current === c.key ? ' on' : ''}" data-v="${c.key}">${esc(c.short || c.name)}</button>`).join('')}
+            <button type="button" class="city${current === c.key ? ' on' : ''}" data-v="${c.key}">${esc(cityName(c))}</button>`).join('')}
         </div>
       </div>`).join('')}`;
-  const wrap = mountSheet('어디 근처에서 찾을까요?', body);
+  const wrap = mountSheet(t('어디 근처에서 찾을까요?'), body);
   wrap.querySelector('.sheet').classList.add('sheet-loc');
   wrap.querySelector('.sheet-body').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-v]');
@@ -74,14 +75,14 @@ export function openLocationSheet(current, onPick) {
 }
 
 // ---------- 날짜 ----------
-const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const WD = weekdays();
 // 달마다 옛 이름(和風月名) — 월 고르기 타일에 작게
 const WAFU = ['睦月', '如月', '弥生', '卯月', '皐月', '水無月', '文月', '葉月', '長月', '神無月', '霜月', '師走'];
 const SEASON = ['🎍', '🏮', '🌸', '🌸', '🎏', '☔', '🎋', '🎆', '🌕', '🍁', '🍁', '🔔'];
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const label = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
-const labelY = (s) => { const d = parse(s); return `${d.getFullYear()}년 ${label(s)}`; };
+const label = (s) => fmtDay(s);
+const labelY = (s) => fmtDay(s, { year: true });
 
 export function openDateSheet({ from, to }, onPick) {
   const today = todayTokyo();
@@ -93,41 +94,41 @@ export function openDateSheet({ from, to }, onPick) {
   let pick = null;                             // 'y' | 'm' | null
 
   const presets = (() => {
-    const t = parse(today);
-    const sat = new Date(t); sat.setDate(t.getDate() + ((6 - t.getDay() + 7) % 7));
+    const td = parse(today);
+    const sat = new Date(td); sat.setDate(td.getDate() + ((6 - td.getDay() + 7) % 7));
     const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
     return [
-      { k: '오늘', f: today, t: today },
-      { k: '이번 주말', f: ymd(sat), t: ymd(sun) },
-      { k: '7일', f: today, t: addDays(today, 6) },
-      { k: '한 달', f: today, t: addDays(today, 29) },
+      { k: t('오늘'), f: today, t: today },
+      { k: t('이번 주말'), f: ymd(sat), t: ymd(sun) },
+      { k: t('7일'), f: today, t: addDays(today, 6) },
+      { k: t('한 달'), f: today, t: addDays(today, 29) },
     ];
   })();
 
   const footer = `
     <div class="range-sum" data-sum></div>
-    <button type="button" class="btn-primary sheet-ok" data-ok>이 기간으로 보기</button>`;
+    <button type="button" class="btn-primary sheet-ok" data-ok>${t('이 기간으로 보기')}</button>`;
   const body = `
     <div class="preset-row">${presets.map((p, i) => `<button type="button" class="preset" data-p="${i}">${p.k}</button>`).join('')}</div>
     <div class="cal">
       <div class="cal-head">
-        <button type="button" class="cal-nav" data-nav="-1" aria-label="이전 달">‹</button>
+        <button type="button" class="cal-nav" data-nav="-1" aria-label="${t('이전 달')}">‹</button>
         <div class="cal-ym">
-          <button type="button" class="ym-btn" data-pick="y" aria-label="연도 고르기"><b data-y></b>년<i>▾</i></button>
-          <button type="button" class="ym-btn" data-pick="m" aria-label="월 고르기"><b data-m></b>월<small data-wafu></small><i>▾</i></button>
+          <button type="button" class="ym-btn" data-pick="y" aria-label="${t('연도 고르기')}"><b data-y></b>${t('년')}<i>▾</i></button>
+          <button type="button" class="ym-btn" data-pick="m" aria-label="${t('월 고르기')}"><b data-m></b>${t('월')}<small data-wafu></small><i>▾</i></button>
         </div>
-        <button type="button" class="cal-nav" data-nav="1" aria-label="다음 달">›</button>
+        <button type="button" class="cal-nav" data-nav="1" aria-label="${t('다음 달')}">›</button>
       </div>
       <div class="cal-stage">
         <div class="cal-days">
           <div class="cal-wd">${WD.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div>
           <div class="cal-grid" data-grid></div>
-          <button type="button" class="cal-whole" data-whole>이 달 전체 고르기</button>
+          <button type="button" class="cal-whole" data-whole>${t('이 달 전체 고르기')}</button>
         </div>
         <div class="cal-pick" data-panel hidden></div>
       </div>
     </div>`;
-  const wrap = mountSheet('언제 여행하세요?', body, { footer });
+  const wrap = mountSheet(t('언제 여행하세요?'), body, { footer });
   wrap.querySelector('.sheet').classList.add('sheet-date');
   const $ = (s) => wrap.querySelector(s);
   const minYM = today.slice(0, 7), maxYM = max.slice(0, 7);
@@ -148,15 +149,15 @@ export function openDateSheet({ from, to }, onPick) {
     if (!pick) return;
     if (pick === 'y') {
       const y0 = +today.slice(0, 4), y1 = +max.slice(0, 4), cur = view.getFullYear();
-      let html = '<p class="pick-cap">몇 년에 떠나세요?</p><div class="pick-years">';
-      for (let y = y0; y <= y1; y++) html += `<button type="button" class="ema${y === cur ? ' on' : ''}" data-yv="${y}"><span class="ema-hole"></span><b>${y}</b><small>${y === y0 ? '올해' : y === y0 + 1 ? '내년' : '내후년'}</small></button>`;
+      let html = `<p class="pick-cap">${t('몇 년에 떠나세요?')}</p><div class="pick-years">`;
+      for (let y = y0; y <= y1; y++) html += `<button type="button" class="ema${y === cur ? ' on' : ''}" data-yv="${y}"><span class="ema-hole"></span><b>${y}</b><small>${t(y === y0 ? '올해' : y === y0 + 1 ? '내년' : '내후년')}</small></button>`;
       panel.innerHTML = html + '</div>';
     } else {
       const y = view.getFullYear(), cur = view.getMonth();
-      let html = `<p class="pick-cap">${y}년, 몇 월에 떠나세요?</p><div class="pick-months">`;
+      let html = `<p class="pick-cap">${t('{y}년, 몇 월에 떠나세요?', { y })}</p><div class="pick-months">`;
       for (let m = 0; m < 12; m++) {
         const k = ymOf(y, m), off = k < minYM || k > maxYM;
-        html += `<button type="button" class="mon${m === cur ? ' on' : ''}" data-mv="${m}"${off ? ' disabled' : ''}><span class="mon-ic">${SEASON[m]}</span><b>${m + 1}월</b><small>${WAFU[m]}</small></button>`;
+        html += `<button type="button" class="mon${m === cur ? ' on' : ''}" data-mv="${m}"${off ? ' disabled' : ''}><span class="mon-ic">${SEASON[m]}</span><b>${fmtMonth(m + 1)}</b><small>${WAFU[m]}</small></button>`;
       }
       panel.innerHTML = html + '</div>';
     }
@@ -165,7 +166,7 @@ export function openDateSheet({ from, to }, onPick) {
 
   const render = () => {
     $('[data-y]').textContent = view.getFullYear();
-    $('[data-m]').textContent = view.getMonth() + 1;
+    $('[data-m]').textContent = lang === 'en' ? fmtMonth(view.getMonth() + 1) : view.getMonth() + 1;   // 영어는 'Dec'처럼 이름으로
     $('[data-wafu]').textContent = WAFU[view.getMonth()];
     const first = new Date(view);
     const lead = first.getDay();
@@ -189,7 +190,7 @@ export function openDateSheet({ from, to }, onPick) {
     $('[data-nav="1"]').disabled = k >= maxYM;
     const showY = (start && start.slice(0, 4) !== today.slice(0, 4)) || (end && end.slice(0, 4) !== today.slice(0, 4));
     const L = showY ? labelY : label;
-    const sum = start === end ? L(start) : `${L(start)} → ${end ? L(end) : '종료일 선택'}`;
+    const sum = start === end ? L(start) : `${L(start)} → ${end ? L(end) : t('종료일 선택')}`;
     $('[data-sum]').textContent = sum;
     $('[data-ok]').disabled = !end;
   };

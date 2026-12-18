@@ -6,6 +6,7 @@
 import { api, getToken } from './api.js';
 import { esc } from './icons.js';
 import { isMock } from './mock.js';
+import { t } from './i18n.js';
 
 /** お守り 아이콘 (저장 표시) */
 export const OMAMORI = '<svg class="omamori" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6v2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/><circle cx="12" cy="4.6" r="1.3" fill="none" stroke="currentColor" stroke-width="1.2"/><path class="om-body" d="M7 8.2 12 5.8l5 2.4v12.1c0 .9-.7 1.5-1.5 1.5h-7c-.8 0-1.5-.6-1.5-1.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.3 11.2h5.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M12 13v5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
@@ -45,15 +46,15 @@ export function saveButton(key, body, variant = 'pill') {
   const cls = variant === 'ghost' ? 'btn-ghost save-btn save-ghost'
     : variant === 'ico' ? 'dp-ico save-btn save-ico'
     : variant === 'mini' ? 'save-btn save-mini' : 'save-btn save-pill';
-  return `<button type="button" class="${cls}" data-save-key="${esc(key)}" data-save-body="${esc(JSON.stringify(body))}" aria-pressed="false" aria-label="저장" title="저장">${OMAMORI}${variant === 'ico' || variant === 'mini' ? '' : '<span class="save-tx">저장</span>'}</button>`;
+  return `<button type="button" class="${cls}" data-save-key="${esc(key)}" data-save-body="${esc(JSON.stringify(body))}" aria-pressed="false" aria-label="${t('저장')}" title="${t('저장')}">${OMAMORI}${variant === 'ico' || variant === 'mini' ? '' : `<span class="save-tx">${t('저장')}</span>`}</button>`;
 }
 
 function paint(btn, on) {
   btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', on ? '저장됨 · 누르면 해제' : '저장');
-  btn.title = on ? '저장됨' : '저장';
+  btn.setAttribute('aria-label', on ? t('저장됨 · 누르면 해제') : t('저장'));
+  btn.title = on ? t('저장됨') : t('저장');
   const tx = btn.querySelector('.save-tx');
-  if (tx) tx.textContent = on ? '저장됨' : '저장';
+  if (tx) tx.textContent = on ? t('저장됨') : t('저장');
 }
 
 function paintAll(key, on) {
@@ -76,7 +77,7 @@ export async function syncSave(root = document) {
 async function toggle(btn) {
   const key = btn.dataset.saveKey;
   if (!isLoggedIn()) {
-    toast('로그인하면 저장할 수 있어요', { href: `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`, label: '로그인' });
+    toast(t('로그인하면 저장할 수 있어요'), { href: `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`, label: t('로그인') });
     return;
   }
   if (btn.dataset.busy) return;
@@ -90,18 +91,18 @@ async function toggle(btn) {
   try {
     if (was) {
       await api(`/api/saved?key=${encodeURIComponent(key)}`, { method: 'DELETE' });
-      toast('저장을 해제했어요');
+      toast(t('저장을 해제했어요'));
       // 저장함 화면이 열려 있으면 그 카드를 바로 지우게 알림 (새로고침 없이)
       document.dispatchEvent(new CustomEvent('yori:saved-change', { detail: { key, on: false } }));
     } else {
       await api('/api/saved', { method: 'POST', body: JSON.parse(btn.dataset.saveBody || '{}') });
-      toast('縁帳에 저장했어요', { href: '/saved.html', label: '저장함' });
+      toast(t('縁帳에 저장했어요'), { href: '/saved.html', label: t('저장함') });
     }
   } catch (err) {
     was ? set.add(key) : set.delete(key);
     paintAll(key, was);
-    if (err.status === 401) toast('로그인이 풀렸어요. 다시 로그인해 주세요', { href: '/login.html', label: '로그인' });
-    else toast(err.message || '저장하지 못했어요');
+    if (err.status === 401) toast(t('로그인이 풀렸어요. 다시 로그인해 주세요'), { href: '/login.html', label: t('로그인') });
+    else toast(err.message || t('저장하지 못했어요'));
   } finally {
     delete btn.dataset.busy;
   }

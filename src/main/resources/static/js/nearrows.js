@@ -4,6 +4,9 @@ import { icons, esc } from './icons.js';
 import { kindIcon, kindLabel } from './spotsheet.js';
 import { regionKo } from './regions.js';
 import { saveButton, festKey, spotKey } from './saved.js';
+import { t, isKo, fmtMonth, nameOf, subNameOf } from './i18n.js';
+
+const JA = isKo ? '' : ' lang="ja"';   // 한국어가 아니면 제목이 일본어 원문
 
 export function festRow(f, i = 0) {
   const [, m, d] = f.startDate.split('-').map(Number);
@@ -11,25 +14,25 @@ export function festRow(f, i = 0) {
     ? `<span class="mini-badge">${dDayLabel(f.dDay, f.ongoing)}</span>` : '';
   return `
     <a class="next-card${i % 2 ? ' alt' : ''}" href="/festival.html?id=${encodeURIComponent(f.id)}">
-      <div class="date-box"><div class="m">${m}월</div><div class="d">${d}</div></div>
+      <div class="date-box"><div class="m">${fmtMonth(m)}</div><div class="d">${d}</div></div>
       <div class="info">
-        <div class="t">${esc(f.name)}</div>
-        ${f.nameJa ? `<div class="ja" lang="ja">${esc(f.nameJa)}</div>` : ''}
-        <div class="meta">${badge}축제 · ${esc(f.city || f.prefecture || '')} · ${Number(f.distanceKm).toFixed(1)}km</div>
+        <div class="t"${JA}>${esc(nameOf(f))}</div>
+        ${subNameOf(f) ? `<div class="ja" lang="ja">${esc(subNameOf(f))}</div>` : ''}
+        <div class="meta">${badge}${t('축제')} · ${esc(f.city || f.prefecture || '')} · ${Number(f.distanceKm).toFixed(1)}km</div>
       </div>
       ${icons.chevronRight()}
     </a>`;
 }
 
 export function spotRow(s) {
-  const badge = s.openNow === true ? '<span class="mini-badge open">영업 중</span>'
-    : s.openNow === false ? '<span class="mini-badge closed">영업 전·종료</span>' : '';
+  const badge = s.openNow === true ? `<span class="mini-badge open">${t('영업 중')}</span>`
+    : s.openNow === false ? `<span class="mini-badge closed">${t('영업 전·종료')}</span>` : '';
   return `
     <a class="next-card spot" href="/spot.html?id=${encodeURIComponent(s.id)}">
       <div class="date-box kind-box" aria-hidden="true">${kindIcon(s.kind)}</div>
       <div class="info">
-        <div class="t">${esc(s.name)}</div>
-        ${s.nameJa ? `<div class="ja" lang="ja">${esc(s.nameJa)}</div>` : ''}
+        <div class="t"${JA}>${esc(nameOf(s))}</div>
+        ${subNameOf(s) ? `<div class="ja" lang="ja">${esc(subNameOf(s))}</div>` : ''}
         <div class="meta">${badge}${esc(kindLabel(s.kind))} · ${Number(s.distanceKm).toFixed(1)}km</div>
       </div>
       ${icons.chevronRight()}
@@ -47,22 +50,22 @@ export const sortSpots = (list) => list.slice().sort((a, b) =>
 function dateBox(f) {
   if (f.ongoing) {
     const [, em, ed] = f.endDate.split('-').map(Number);
-    return `<div class="date-box live"><div class="m">진행 중</div><div class="d">${ed}</div><div class="u">${em}월까지</div></div>`;
+    return `<div class="date-box live"><div class="m">${t('진행 중')}</div><div class="d">${ed}</div><div class="u">${t('{m}까지', { m: fmtMonth(em) })}</div></div>`;
   }
   const [y, m, d] = f.startDate.split('-').map(Number);
-  const yr = String(y) !== todayTokyo().slice(0, 4) ? `${String(y).slice(2)}년 ` : '';
-  return `<div class="date-box"><div class="m">${yr}${m}월</div><div class="d">${d}</div></div>`;
+  const yr = String(y) !== todayTokyo().slice(0, 4) ? `'${String(y).slice(2)} ` : '';
+  return `<div class="date-box"><div class="m">${yr}${fmtMonth(m)}</div><div class="d">${d}</div></div>`;
 }
 export function festCard(f) {
-  const badge = f.ongoing ? '<span class="b-live">진행 중</span>' : `<span class="b-d">${dDayLabel(f.dDay, f.ongoing)}</span>`;
+  const badge = f.ongoing ? `<span class="b-live">${t('진행 중')}</span>` : `<span class="b-d">${dDayLabel(f.dDay, f.ongoing)}</span>`;
   return `
     <div class="f-wrap">
       <a class="f-item" href="/festival.html?id=${encodeURIComponent(f.id)}">
         ${dateBox(f)}
         <div class="f-main">
           <div class="f-top">${badge}</div>
-          <div class="f-name">${esc(f.name)}</div>
-          ${f.nameJa ? `<div class="f-ja" lang="ja">${esc(f.nameJa)}</div>` : ''}
+          <div class="f-name"${JA}>${esc(nameOf(f))}</div>
+          ${subNameOf(f) ? `<div class="f-ja" lang="ja">${esc(subNameOf(f))}</div>` : ''}
           <div class="f-meta">${formatRange(f.startDate, f.endDate, false)} · ${esc(regionKo(f.prefecture, f.city))} · ${Number(f.distanceKm).toFixed(1)}km</div>
           ${f.summary ? `<p class="f-sum">${esc(f.summary)}</p>` : ''}
         </div>
@@ -73,8 +76,8 @@ export function festCard(f) {
 const KIND_JA = { SHRINE_TEMPLE: '社', PARK_GARDEN: '園', HISTORIC: '城', MUSEUM: '館', VIEWPOINT: '景', MARKET: '市', AMUSEMENT: '遊', ONSEN: '湯' };
 /** link=true(홈): 누르면 상세 페이지로 가는 링크 (저장 버튼은 링크 밖에 — 링크 안 버튼은 router가 이동시킴) / 기본(지금 근처): 누르면 상세 시트 */
 export function spotCard(s, i, { link = false } = {}) {
-  const open = s.openNow === true ? '<span class="sp-open on">영업 중</span>'
-             : s.openNow === false ? '<span class="sp-open off">영업 전·종료</span>' : '';
+  const open = s.openNow === true ? `<span class="sp-open on">${t('영업 중')}</span>`
+             : s.openNow === false ? `<span class="sp-open off">${t('영업 전·종료')}</span>` : '';
   const card = `
     <${link ? `a href="/spot.html?id=${encodeURIComponent(s.id)}"` : `div role="button" tabindex="0" data-i="${i}"`} class="r-item sp-item" data-kind="${esc(s.kind || '')}">
       <span class="sp-kind" aria-hidden="true">
@@ -83,8 +86,8 @@ export function spotCard(s, i, { link = false } = {}) {
       </span>
       <span class="r-main">
         <span class="sp-top"><span class="sp-label">${esc(kindLabel(s.kind))}</span>${open}</span>
-        <span class="r-title">${esc(s.name)}</span>
-        ${s.nameJa ? `<span class="sp-ja" lang="ja">${esc(s.nameJa)}</span>` : ''}
+        <span class="r-title"${JA}>${esc(nameOf(s))}</span>
+        ${subNameOf(s) ? `<span class="sp-ja" lang="ja">${esc(subNameOf(s))}</span>` : ''}
         <span class="r-meta">
           <span class="sp-dist">${Number(s.distanceKm).toFixed(1)}km</span>
           <span class="sep">·</span><span>${esc(regionKo(s.prefecture, s.city))}</span>
