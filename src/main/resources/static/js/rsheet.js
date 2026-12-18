@@ -4,12 +4,15 @@ import { mountSheet } from './sheet.js';
 import { icons, esc } from './icons.js';
 import { isMock } from './mock.js';
 import { saveButton, syncSave, restKey } from './saved.js';
+import { t, tHas, isKo, LOCALE } from './i18n.js';
+
+const TABELOG = t('{site}에서 보기 ↗', { site: '<span lang="ja">食べログ</span>' });
 
 const MOCK = isMock();
 
 // 구글 priceLevel만 있을 때 쓰는 일본 기준 대략 가격대 (엔, 1인)
 const LEVEL_RANGE = { 1: [null, 1000], 2: [1000, 3000], 3: [3000, 8000], 4: [8000, null] };
-const yen = (n) => n.toLocaleString('ko-KR');
+const yen = (n) => n.toLocaleString(LOCALE);
 /** 1인 가격대 표기. p = { priceMin, priceMax, priceLevel } (예전처럼 숫자 등급만 줘도 됨)
  *  - 구글 가격대(priceRange)가 있으면 그대로: '1인 1,000~2,000엔'
  *  - 등급만 있으면 대략값: '1인 약 1,000~3,000엔' */
@@ -18,23 +21,27 @@ export function priceLabel(p) {
   const o = typeof p === 'number' ? { priceLevel: p } : p;
   let lo = o.priceMin ?? null, hi = o.priceMax ?? null, approx = false;
   if (lo == null && hi == null) {
-    if (o.priceLevel === 0) return '무료';
+    if (o.priceLevel === 0) return t('무료');
     const r = LEVEL_RANGE[o.priceLevel];
     if (!r) return '';
     [lo, hi] = r; approx = true;
   }
-  const a = approx ? '약 ' : '';
-  if (lo != null && hi != null) return `1인 ${a}${yen(lo)}~${yen(hi)}엔`;
-  if (lo != null) return `1인 ${a}${yen(lo)}엔~`;
-  return `1인 ${a}~${yen(hi)}엔`;
+  const a = approx ? t('약 ') : '';
+  if (lo != null && hi != null) return t('1인 {a}{lo}~{hi}엔', { a, lo: yen(lo), hi: yen(hi) });
+  if (lo != null) return t('1인 {a}{lo}엔~', { a, lo: yen(lo) });
+  return t('1인 {a}~{hi}엔', { a, hi: yen(hi) });
 }
 export function walkLabel(m) {
   const min = Math.max(1, Math.round(m / 80));
-  return `도보 ${min}분 · ${m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'}`;
+  return `${t('도보 {min}분', { min })} · ${m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'}`;
 }
 /** 종류 표시: 한국어(있으면) + 일본어 */
 export function typeChip(p, cls = 'type-chip') {
   if (!p.typeKo && !p.typeLabel) return '';
+  if (!isKo) {   // 사전에 있는 종류는 화면 언어로, 없으면 일본어(구글 원문)
+    const label = tHas(p.typeKo) ? t(p.typeKo) : (p.typeLabel || p.typeKo);
+    return `<span class="${cls}"${tHas(p.typeKo) ? '' : ' lang="ja"'}>${esc(label)}</span>`;
+  }
   const ja = p.typeLabel ? `<span lang="ja" class="ja-sub">${esc(p.typeLabel)}</span>` : '';
   return p.typeKo ? `<span class="${cls}">${esc(p.typeKo)}${p.typeLabel && p.typeLabel !== p.typeKo ? ' ' + ja : ''}</span>`
                   : `<span class="${cls}" lang="ja">${esc(p.typeLabel)}</span>`;
@@ -58,24 +65,24 @@ export async function openRestaurantSheet(p, ctx = {}) {
   const body = `
     <div class="result-top">
       ${typeChip(p)}
-      ${p.openNow ? '<span class="open-badge">영업 중</span>' : ''}
+      ${p.openNow ? `<span class="open-badge">${t('영업 중')}</span>` : ''}
       ${p.placeId ? saveButton(restKey(p.placeId), { type: 'RESTAURANT', placeId: p.placeId, lat: p.lat, lng: p.lng, metType: ctx.metType, metId: ctx.metId }) : ''}
     </div>
-    <h3 class="r-name" lang="ja" data-r-name>${p.name ? esc(p.name) : '<span class="muted">인연을 여는 중…</span>'}</h3>
+    <h3 class="r-name" lang="ja" data-r-name>${p.name ? esc(p.name) : `<span class="muted">${t('인연을 여는 중…')}</span>`}</h3>
     <p class="r-name-ko" data-name-ko></p>
     <div class="r-stats" data-r-stats>${stats}</div>
     <section class="ai-box" data-ai>
-      <div class="ai-head">리뷰 한눈에 <span class="ai-tag">AI 요약</span></div>
+      <div class="ai-head">${t('리뷰 한눈에')} <span class="ai-tag">${t('AI 요약')}</span></div>
       <div class="ai-body"><div class="sk-line"></div><div class="sk-line short"></div></div>
     </section>
     <section class="reviews" data-reviews></section>
-    <p class="attribution">가게 정보·리뷰: Google 지도</p>`;
+    <p class="attribution">${t('가게 정보·리뷰: Google 지도')}</p>`;
   const footer = `
     <div class="r-actions" style="margin-top:0">
-      <a class="btn-primary" data-r-map href="${esc(p.googleMapsUri || placeMapsUrl(p.placeId))}" target="_blank" rel="noopener">${icons.map('icon')} 구글 지도에서 길찾기</a>
-      ${p.name ? `<a class="btn-sub" data-r-tabelog href="${tabelogUrl(p.name)}" target="_blank" rel="noopener"><span lang="ja">食べログ</span>에서 보기 ↗</a>` : ''}
+      <a class="btn-primary" data-r-map href="${esc(p.googleMapsUri || placeMapsUrl(p.placeId))}" target="_blank" rel="noopener">${icons.map('icon')} ${t('구글 지도에서 길찾기')}</a>
+      ${p.name ? `<a class="btn-sub" data-r-tabelog href="${tabelogUrl(p.name)}" target="_blank" rel="noopener">${TABELOG}</a>` : ''}
     </div>`;
-  const wrap = mountSheet('가게 정보', body, { footer });
+  const wrap = mountSheet(t('가게 정보'), body, { footer });
   syncSave(wrap);
 
   const detailP = MOCK ? mockDetail() : api(`/api/restaurants/${encodeURIComponent(p.placeId)}`, { auth: false }).catch(() => null);
@@ -85,7 +92,7 @@ export async function openRestaurantSheet(p, ctx = {}) {
   // 저장함에서 place_id만 들고 열었을 때(봉인 카드 공개): 이름·평점·링크를 Details 응답으로 채움
   if (!p.name) {
     if (!d) {
-      wrap.querySelector('[data-r-name]').innerHTML = '<span class="muted">가게 정보를 찾을 수 없어요</span>';
+      wrap.querySelector('[data-r-name]').innerHTML = `<span class="muted">${t('가게 정보를 찾을 수 없어요')}</span>`;
       wrap.querySelector('[data-ai]')?.remove();
       return;
     }
@@ -94,16 +101,16 @@ export async function openRestaurantSheet(p, ctx = {}) {
     wrap.querySelector('[data-r-stats]').innerHTML = [
       d.rating != null ? `<span class="star">★ ${d.rating.toFixed(1)}</span> <span class="muted">(${(d.ratingCount || 0).toLocaleString()})</span>` : '',
       priceLabel({ priceLevel: d.priceLevel, priceMin: d.priceMin, priceMax: d.priceMax }),
-      d.openNow === true ? '<span class="open-badge">영업 중</span>' : '',
+      d.openNow === true ? `<span class="open-badge">${t('영업 중')}</span>` : '',
     ].filter(Boolean).join('<span class="dot">·</span>');
     const map = wrap.querySelector('[data-r-map]');
     if (map && d.googleMapsUri) map.href = d.googleMapsUri;
-    map?.insertAdjacentHTML('afterend', `<a class="btn-sub" href="${tabelogUrl(d.name)}" target="_blank" rel="noopener"><span lang="ja">食べログ</span>에서 보기 ↗</a>`);
+    map?.insertAdjacentHTML('afterend', `<a class="btn-sub" href="${tabelogUrl(d.name)}" target="_blank" rel="noopener">${TABELOG}</a>`);
   }
-  if (d?.nameKo && d.nameKo !== p.name) wrap.querySelector('[data-name-ko]').textContent = d.nameKo;
+  if (isKo && d?.nameKo && d.nameKo !== p.name) wrap.querySelector('[data-name-ko]').textContent = d.nameKo;
   const reviews = (d?.reviews || []).slice(0, 2);
   wrap.querySelector('[data-reviews]').innerHTML = reviews.length ? `
-    <div class="rv-head">최근 리뷰</div>
+    <div class="rv-head">${t('최근 리뷰')}</div>
     ${reviews.map(r => `
       <div class="rv">
         <div class="rv-meta">
@@ -135,26 +142,26 @@ async function applySheetSummary(wrap, placeId, s, fallbackLink) {
     const row = (label, cls, items) => items?.length
       ? `<div class="ai-row ${cls}"><span class="ai-k">${label}</span><span>${items.map(esc).join(', ')}</span></div>` : '';
     const attr = s.reviewsUri
-      ? `<p class="ai-attr">Google 리뷰 요약 기반 · ${esc(s.reviewSummaryDisclosure || '')} · <a href="${esc(s.reviewsUri)}" target="_blank" rel="noopener">리뷰 보기 ↗</a></p>` : '';
+      ? `<p class="ai-attr">${t('Google 리뷰 요약 기반')} · ${esc(s.reviewSummaryDisclosure || '')} · <a href="${esc(s.reviewsUri)}" target="_blank" rel="noopener">${t('리뷰 보기')} ↗</a></p>` : '';
     const fullText = s.fullKo || s.reviewSummaryText;
     const orig = fullText
-      ? `<details class="ai-orig"><summary>요약 전문 보기</summary><p>${esc(fullText)}</p><p class="ai-attr">Google 리뷰 요약을 한국어로 번역했어요${s.reviewSummaryFlagUri ? ` · <a href="${esc(s.reviewSummaryFlagUri)}" target="_blank" rel="noopener" class="ai-flag">신고</a>` : ''}</p></details>` : '';
+      ? `<details class="ai-orig"><summary>${t('요약 전문 보기')}</summary><p>${esc(fullText)}</p><p class="ai-attr">${t('Google 리뷰 요약을 한국어로 번역했어요')}${s.reviewSummaryFlagUri ? ` · <a href="${esc(s.reviewSummaryFlagUri)}" target="_blank" rel="noopener" class="ai-flag">${t('신고')}</a>` : ''}</p></details>` : '';
     aiEl.querySelector('.ai-body').innerHTML =
-      row('좋아요', 'pro', s.pros) + row('참고', 'con', s.cons) + row('추천 메뉴', 'menu', s.menus) + attr + orig;
+      row(t('좋아요'), 'pro', s.pros) + row(t('참고'), 'con', s.cons) + row(t('추천 메뉴'), 'menu', s.menus) + attr + orig;
   } else if (s?.status === 'NO_SOURCE') {
     aiEl.querySelector('.ai-body').innerHTML = `
-      <p class="ai-muted">리뷰가 아직 적어서 AI 요약이 없어요</p>
-      <a href="${esc(fallbackLink)}" class="btn-ghost" target="_blank" rel="noopener">구글 지도에서 리뷰 보기 ↗</a>`;
+      <p class="ai-muted">${t('리뷰가 아직 적어서 AI 요약이 없어요')}</p>
+      <a href="${esc(fallbackLink)}" class="btn-ghost" target="_blank" rel="noopener">${t('구글 지도에서 리뷰 보기')} ↗</a>`;
   } else {
     aiEl.querySelector('.ai-body').innerHTML = `
-      <p class="ai-muted">지금은 AI 요약을 불러오지 못했어요</p>
+      <p class="ai-muted">${t('지금은 AI 요약을 불러오지 못했어요')}</p>
       <div class="ai-actions">
-        <button type="button" class="btn-ghost" data-ai-retry>다시 시도</button>
-        <a href="${esc(fallbackLink)}" class="btn-ghost" target="_blank" rel="noopener">구글 지도에서 리뷰 보기 ↗</a>
+        <button type="button" class="btn-ghost" data-ai-retry>${t('다시 시도')}</button>
+        <a href="${esc(fallbackLink)}" class="btn-ghost" target="_blank" rel="noopener">${t('구글 지도에서 리뷰 보기')} ↗</a>
       </div>`;
     aiEl.querySelector('[data-ai-retry]').addEventListener('click', async (e) => {
       const btn = e.currentTarget;
-      btn.textContent = '불러오는 중…';
+      btn.textContent = t('불러오는 중…');
       btn.disabled = true;
       const retryS = MOCK ? await mockSummary()
         : await api(`/api/restaurants/${encodeURIComponent(placeId)}/summary?retry=true`, { auth: false }).catch(() => null);

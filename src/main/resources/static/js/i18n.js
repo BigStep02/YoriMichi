@@ -43,6 +43,9 @@ export function t(ko, vars) {
   return s;
 }
 
+/** 사전에 있는 말인지 (한국어 화면은 늘 true) — 서버가 준 한국어 라벨을 바꿀 수 있을 때만 바꾸려고 */
+export const tHas = (ko) => isKo || (ko != null && ko in dict);
+
 export function setLang(code) {
   if (!CODES.has(code) || code === lang) return;
   try { localStorage.setItem(KEY, code); sessionStorage.removeItem('lastGeo'); } catch { /* noop */ }   // 위치 캐시엔 옛 언어 이름이 들어 있음
@@ -70,6 +73,14 @@ export const weekdays = () => Array.from({ length: 7 }, (_, i) =>
 
 // ── HTML에 박힌 글 바꾸기 ──
 const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
+const AFFIX = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su;   // '🏮 축제', '건너뛰기 ›', '· 지금 갈 수 있는 곳' → 앞뒤 기호는 두고 가운데만 찾음
+function lookup(text) {
+  const key = text.trim();
+  if (dict[key] != null) return text.replace(key, dict[key]);
+  const [, pre, core, post] = key.match(AFFIX) || [];
+  if (core && dict[core] != null) return text.replace(key, pre + dict[core] + post);
+  return null;
+}
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE']);
 export function translateDom(root = document.body) {
   if (isKo || !root) return;
@@ -77,11 +88,12 @@ export function translateDom(root = document.body) {
     acceptNode: (n) => (SKIP.has(n.parentNode?.nodeName) || !n.nodeValue.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   for (let n; (n = walker.nextNode());) {
-    const raw = n.nodeValue, key = raw.trim(), tr = dict[key];
-    if (tr != null) n.nodeValue = raw.replace(key, tr);
+    const tr = lookup(n.nodeValue);
+    if (tr != null) n.nodeValue = tr;
   }
   for (const el of root.querySelectorAll(ATTRS.map(a => `[${a}]`).join(','))) {
-    for (const a of ATTRS) { const v = el.getAttribute(a); if (v && dict[v] != null) el.setAttribute(a, dict[v]); }
+    for (const a of ATTRS) { const v = el.getAttribute(a); const tr = v ? lookup(v) : null; if (tr != null) el.setAttribute(a, tr); }
   }
-  if (dict[document.title] != null) document.title = dict[document.title];
+  // '코스 뽑기 · YoriMichi' → 앞부분만
+  document.title = document.title.replace(/^(.+?)( · YoriMichi)?$/, (m, x, tail = '') => (lookup(x) ?? x) + tail);
 }

@@ -12,6 +12,7 @@ import { openRestaurantSheet, typeChip, tabelogUrl, priceLabel } from './rsheet.
 import { saveButton, syncSave, spotKey, festKey, restKey, courseKey } from './saved.js';
 import { openFestivalSheet } from './festsheet.js';
 import { isMock } from './mock.js';
+import { t, isKo, nameOf, subNameOf } from './i18n.js';
 
 renderHeader();
 document.getElementById('back-link').insertAdjacentHTML('afterbegin', icons.back());
@@ -82,8 +83,8 @@ document.getElementById('preset-group').addEventListener('click', (e) => {
   excluded = [];
   const sub = document.querySelector('[data-loading-sub]');
   sub.textContent = opts.preset === 'FESTIVAL_RESTAURANT'
-    ? '근처 축제와 맛집을 연결하고 있어요'
-    : '근처 명소와 맛집을 연결하고 있어요';
+    ? t('근처 축제와 맛집을 연결하고 있어요')
+    : t('근처 명소와 맛집을 연결하고 있어요');
 });
 
 // 놀거리 종류 멀티셀렉트
@@ -212,8 +213,8 @@ async function draw() {
   } else {
     show('loading');
     document.querySelector('[data-loading-sub]').textContent = opts.preset === 'FESTIVAL_RESTAURANT'
-      ? '근처 축제와 맛집을 연결하고 있어요'
-      : '근처 명소와 맛집을 연결하고 있어요';
+      ? t('근처 축제와 맛집을 연결하고 있어요')
+      : t('근처 명소와 맛집을 연결하고 있어요');
 
     const started = Date.now();
     let data, error;
@@ -247,16 +248,16 @@ function trackExcluded(data) {
 function distKmLabel(km) {
   const m = Math.round(km * 1000);
   const min = Math.max(1, Math.round(m / 80));
-  return `도보 ${min}분 · ${m >= 1000 ? km.toFixed(1) + 'km' : m + 'm'}`;
+  return `${t('도보 {min}분', { min })} · ${m >= 1000 ? km.toFixed(1) + 'km' : m + 'm'}`;
 }
 function distMLabel(m) {
   const min = Math.max(1, Math.round(m / 80));
-  return `도보 ${min}분 · ${m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'}`;
+  return `${t('도보 {min}분', { min })} · ${m >= 1000 ? (m / 1000).toFixed(1) + 'km' : m + 'm'}`;
 }
 function dateRangeLabel(start, end) {
   if (!start || !end) return null;
   const s = new Date(start + 'T00:00:00'), e = new Date(end + 'T00:00:00');
-  return `${s.getMonth() + 1}/${s.getDate()} ~ ${e.getMonth() + 1}/${e.getDate()}`;
+  return `${s.getMonth() + 1}/${s.getDate()} ~ ${e.getMonth() + 1}/${e.getDate()}`;   // 숫자만이라 언어 상관없음
 }
 
 // ── 결과 렌더링: 등불 2개를 縁の糸로 잇는 코스 카드 ──
@@ -289,11 +290,11 @@ function renderResult(data) {
     typeChip(r, 'cx-chip'),
     r.rating != null ? `<span class="cx-chip star">★ ${r.rating.toFixed(1)} <small>(${r.ratingCount.toLocaleString()})</small></span>` : '',
     priceLabel(r) ? `<span class="cx-chip">${priceLabel(r)}</span>` : '',
-    r.openNow ? '<span class="cx-chip open">영업 중</span>' : '',
+    r.openNow ? `<span class="cx-chip open">${t('영업 중')}</span>` : '',
   ].filter(Boolean).join('');
 
   const pool = isSpot && data.spotDbCount
-    ? `<span>근처 놀거리 <b>${data.spotDbCount}곳</b> 중에서 엮음${data.spotSupplemented ? ' · 구글 지도 보충' : ''}</span>` : '<span>우연으로 엮은 코스</span>';
+    ? `<span>${t('근처 놀거리 {n} 중에서 엮음', { n: `<b>${t('{n}곳', { n: data.spotDbCount })}</b>` })}${data.spotSupplemented ? ` · ${t('구글 지도 보충')}` : ''}</span>` : `<span>${t('우연으로 엮은 코스')}</span>`;
 
   resultEl.innerHTML = `
     <article class="cx" style="--cx-accent:${isSpot ? '#7FE0C0' : '#F2C14E'}">
@@ -301,7 +302,7 @@ function renderResult(data) {
         <span class="cx-seal" lang="ja">縁</span>
         <div class="cx-head-t">
           <span class="cx-kicker" lang="ja">今日の縁 · ${todayLabel()}</span>
-          <b>오늘의 코스</b>
+          <b>${t('오늘의 코스')}</b>
         </div>
         <span class="cx-count">2 STOPS</span>
         ${courseSave ? courseSave.replace('save-btn save-pill', 'save-btn save-pill cx-save') : ''}
@@ -316,12 +317,12 @@ function renderResult(data) {
         <li class="cx-step">
           <span class="cx-node rest"><span lang="ja">弐</span></span>
           <div class="cx-body">
-            <span class="cx-label">근처 맛집</span>
+            <span class="cx-label">${t('근처 맛집')}</span>
             <h2 class="cx-name" lang="ja">${esc(r.name)}</h2>
             <div class="cx-chips">${rTags}</div>
             <div class="cx-actions cx-actions-2row">
-              <button type="button" class="dp-main" data-r-detail>가게 공개 · AI 요약</button>
-              ${r.googleMapsUri ? `<a class="dp-ico" href="${esc(r.googleMapsUri)}" target="_blank" rel="noopener" aria-label="구글 지도" title="구글 지도">${icons.map('icon')}</a>` : ''}
+              <button type="button" class="dp-main" data-r-detail>${t('가게 공개 · AI 요약')}</button>
+              ${r.googleMapsUri ? `<a class="dp-ico" href="${esc(r.googleMapsUri)}" target="_blank" rel="noopener" aria-label="${t('구글 지도')}" title="${t('구글 지도')}">${icons.map('icon')}</a>` : ''}
               <a class="dp-ico cx-tabelog" href="${tabelogUrl(r.name)}" target="_blank" rel="noopener" aria-label="食べログ" title="食べログ" lang="ja">食</a>
               ${restSave}
             </div>
@@ -332,11 +333,11 @@ function renderResult(data) {
       <footer class="cx-foot">${pool}</footer>
     </article>
     <div class="cx-bottom">
-      <button type="button" class="cx-btn ghost" data-swap>${icons.dice('icon')} 맛집만 바꾸기</button>
-      <button type="button" class="cx-btn" data-redraw>${icons.route('icon')} 다시 엮기</button>
+      <button type="button" class="cx-btn ghost" data-swap>${icons.dice('icon')} ${t('맛집만 바꾸기')}</button>
+      <button type="button" class="cx-btn" data-redraw>${icons.route('icon')} ${t('다시 엮기')}</button>
     </div>
-    <button type="button" class="text-btn" data-change>조건 바꾸기</button>
-    <p class="attribution">가게 정보: Google 지도</p>`;
+    <button type="button" class="text-btn" data-change>${t('조건 바꾸기')}</button>
+    <p class="attribution">${t('가게 정보: Google 지도')}</p>`;
 
   resultEl.querySelector('[data-swap]').addEventListener('click', () => {
     const pid = r.placeId;
@@ -359,23 +360,23 @@ function renderSpotStep(spot) {
   const chips = [
     `<span class="cx-chip">${kindIcon(spot.kind)} ${esc(kindLabel(spot.kind))}</span>`,
     `<span class="cx-chip">${distKmLabel(spot.distanceKm)}</span>`,
-    spot.openNow === true ? '<span class="cx-chip open">영업 중</span>' : '',
+    spot.openNow === true ? `<span class="cx-chip open">${t('영업 중')}</span>` : '',
     spot.hoursLabel ? `<span class="cx-chip">${esc(spot.hoursLabel)}</span>` : '',
   ].filter(Boolean).join('');
 
   const main = spot.fromPlaces
-    ? (spot.googleMapsUri ? `<a class="dp-main" href="${esc(spot.googleMapsUri)}" target="_blank" rel="noopener">구글 지도에서 보기</a>` : '')
-    : '<button type="button" class="dp-main" data-spot-detail>운영시간·요금 보기</button>';
+    ? (spot.googleMapsUri ? `<a class="dp-main" href="${esc(spot.googleMapsUri)}" target="_blank" rel="noopener">${t('구글 지도에서 보기')}</a>` : '')
+    : `<button type="button" class="dp-main" data-spot-detail>${t('운영시간·요금 보기')}</button>`;
   const side = !spot.fromPlaces && spot.officialUrl
-    ? `<a class="dp-ico" href="${esc(spot.officialUrl)}" target="_blank" rel="noopener" aria-label="공식 사이트" title="공식 사이트">↗</a>` : '';
+    ? `<a class="dp-ico" href="${esc(spot.officialUrl)}" target="_blank" rel="noopener" aria-label="${t('공식 사이트')}" title="${t('공식 사이트')}">↗</a>` : '';
 
   return `
     <li class="cx-step">
       <span class="cx-node spot"><span lang="ja">壱</span></span>
       <div class="cx-body">
-        <span class="cx-label">명소</span>
-        <h2 class="cx-name">${esc(spot.name)}</h2>
-        ${spot.nameJa ? `<p class="cx-ja" lang="ja">${esc(spot.nameJa)}</p>` : ''}
+        <span class="cx-label">${t('명소')}</span>
+        <h2 class="cx-name"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(spot))}</h2>
+        ${subNameOf(spot) ? `<p class="cx-ja" lang="ja">${esc(subNameOf(spot))}</p>` : ''}
         <div class="cx-chips">${chips}</div>
         ${spot.summary ? `<p class="cx-desc">${esc(spot.summary)}</p>` : ''}
         <div class="cx-actions">${main}${side}${spot.id && !spot.fromPlaces ? saveButton(spotKey(spot.id), { type: 'SPOT', spotId: spot.id }, 'ico') : ''}</div>
@@ -386,9 +387,9 @@ function renderSpotStep(spot) {
 function renderFestivalStep(fest) {
   const dateLabel = dateRangeLabel(fest.startDate, fest.endDate);
   const chips = [
-    '<span class="cx-chip">🏮 축제</span>',
+    `<span class="cx-chip">🏮 ${t('축제')}</span>`,
     `<span class="cx-chip">${distKmLabel(fest.distanceKm)}</span>`,
-    fest.ongoing ? '<span class="cx-chip open">진행 중</span>' : '',
+    fest.ongoing ? `<span class="cx-chip open">${t('진행 중')}</span>` : '',
     dateLabel ? `<span class="cx-chip">${esc(dateLabel)}</span>` : '',
   ].filter(Boolean).join('');
 
@@ -396,14 +397,14 @@ function renderFestivalStep(fest) {
     <li class="cx-step">
       <span class="cx-node fest"><span lang="ja">壱</span></span>
       <div class="cx-body">
-        <span class="cx-label">축제</span>
-        <h2 class="cx-name">${esc(fest.name)}</h2>
-        ${fest.nameJa ? `<p class="cx-ja" lang="ja">${esc(fest.nameJa)}</p>` : ''}
+        <span class="cx-label">${t('축제')}</span>
+        <h2 class="cx-name"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(fest))}</h2>
+        ${subNameOf(fest) ? `<p class="cx-ja" lang="ja">${esc(subNameOf(fest))}</p>` : ''}
         <div class="cx-chips">${chips}</div>
         ${fest.summary ? `<p class="cx-desc">${esc(fest.summary)}</p>` : ''}
         <div class="cx-actions">
-          <button type="button" class="dp-main" data-fest-detail>축제 자세히 보기</button>
-          ${fest.officialUrl ? `<a class="dp-ico" href="${esc(fest.officialUrl)}" target="_blank" rel="noopener" aria-label="공식 사이트" title="공식 사이트">↗</a>` : ''}
+          <button type="button" class="dp-main" data-fest-detail>${t('축제 자세히 보기')}</button>
+          ${fest.officialUrl ? `<a class="dp-ico" href="${esc(fest.officialUrl)}" target="_blank" rel="noopener" aria-label="${t('공식 사이트')}" title="${t('공식 사이트')}">↗</a>` : ''}
           ${fest.id ? saveButton(festKey(fest.id), { type: 'FESTIVAL', festivalId: fest.id }, 'ico') : ''}
         </div>
       </div>
@@ -412,31 +413,31 @@ function renderFestivalStep(fest) {
 
 function renderEmpty(reason) {
   const msgMap = {
-    NO_SPOT:       '지금 문을 연 명소가 근처에 없어요.',
-    NO_FESTIVAL:   '이 기간 근처에 열리는 축제가 없어요.',
-    NO_RESTAURANT: '명소 주변에서 맛집을 찾지 못했어요.',
+    NO_SPOT:       t('지금 문을 연 명소가 근처에 없어요.'),
+    NO_FESTIVAL:   t('이 기간 근처에 열리는 축제가 없어요.'),
+    NO_RESTAURANT: t('명소 주변에서 맛집을 찾지 못했어요.'),
   };
-  const msg = msgMap[reason] ?? '조건에 맞는 코스가 없어요.';
+  const msg = msgMap[reason] ?? t('조건에 맞는 코스가 없어요.');
 
   let widerBtn = '';
   if (reason === 'NO_RESTAURANT') {
     if (opts.restaurantRadiusM !== '1500') {
-      widerBtn = '<button type="button" class="btn-primary" data-wider>맛집 반경 넓혀서 다시 뽑기</button>';
+      widerBtn = `<button type="button" class="btn-primary" data-wider>${t('맛집 반경 넓혀서 다시 뽑기')}</button>`;
     }
   } else {
     if (opts.radiusKm !== '20') {
-      widerBtn = '<button type="button" class="btn-primary" data-wider>범위 넓혀서 다시 뽑기</button>';
+      widerBtn = `<button type="button" class="btn-primary" data-wider>${t('범위 넓혀서 다시 뽑기')}</button>`;
     }
   }
 
   resultEl.innerHTML = `
     <div class="empty-state">
       <div class="multi-swing small">${multiLanterns()}</div>
-      <h2>코스를 엮지 못했어요</h2>
-      <p class="muted">${msg}<br>거리를 넓히거나 조건을 바꿔 보세요.</p>
+      <h2>${t('코스를 엮지 못했어요')}</h2>
+      <p class="muted">${msg}<br>${t('거리를 넓히거나 조건을 바꿔 보세요.')}</p>
       <div class="r-actions">
         ${widerBtn}
-        <button type="button" class="btn-ghost" data-change>조건 바꾸기</button>
+        <button type="button" class="btn-ghost" data-change>${t('조건 바꾸기')}</button>
       </div>
     </div>`;
   resultEl.querySelector('[data-wider]')?.addEventListener('click', () => {
@@ -459,11 +460,11 @@ function renderEmpty(reason) {
 function renderError(e) {
   resultEl.innerHTML = `
     <div class="empty-state">
-      <h2>잠깐 문제가 생겼어요</h2>
+      <h2>${t('잠깐 문제가 생겼어요')}</h2>
       <p class="muted">${esc(e.message)}</p>
       <div class="r-actions">
-        <button type="button" class="btn-primary" data-retry>다시 시도</button>
-        <button type="button" class="btn-ghost" data-change>조건 바꾸기</button>
+        <button type="button" class="btn-primary" data-retry>${t('다시 시도')}</button>
+        <button type="button" class="btn-ghost" data-change>${t('조건 바꾸기')}</button>
       </div>
     </div>`;
   resultEl.querySelector('[data-retry]').addEventListener('click', () => draw());

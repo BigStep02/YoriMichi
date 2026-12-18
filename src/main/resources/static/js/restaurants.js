@@ -7,6 +7,7 @@ import { openRestaurantSheet as openDetail, priceLabel, walkLabel, typeChip } fr
 import { icons, esc, dpRun, dpShow, dpMount, bindCard, TITLE_ICONS } from './icons.js';
 import { isMock } from './mock.js';
 import { saveButton, syncSave, restKey } from './saved.js';
+import { t } from './i18n.js';
 
 renderHeader();
 document.querySelector('.draw-title')?.insertAdjacentHTML('afterbegin', `<span class="title-ic">${TITLE_ICONS.food}</span>`);
@@ -60,13 +61,13 @@ const fixLat = Number(qp.get('lat'));
 const fixLng = Number(qp.get('lng'));
 if (qp.has('lat') && qp.has('lng') && fixLat > 20 && fixLat < 46 && fixLng > 122 && fixLng < 154) {
   loc = { lat: fixLat, lng: fixLng };
-  const near = qp.get('near') || '그곳';
+  const near = qp.get('near') || t('그곳');
   document.getElementById('search-bar').innerHTML = `
     <div class="near-pill">
-      <span>📍 <b>${esc(near)}</b> 근처</span>
-      <a href="/restaurants.html">내 위치로 보기</a>
+      <span>📍 ${t('{place} 근처', { place: `<b>${esc(near)}</b>` })}</span>
+      <a href="/restaurants.html">${t('내 위치로 보기')}</a>
     </div>`;
-  document.querySelector('.draw-sub').textContent = '그곳에서 걸어갈 만한 곳을 보정 평점 순으로 보여 드려요.';
+  document.querySelector('.draw-sub').textContent = t('그곳에서 걸어갈 만한 곳을 보정 평점 순으로 보여 드려요.');
   load();
 } else {
   mountSearchBar(document.getElementById('search-bar'), (state) => {
@@ -97,7 +98,7 @@ async function load() {
     data = MOCK ? mockNearby() : await api(`/api/restaurants/nearby?${q}`, { auth: false });
   } catch (e) {
     if (mySeq !== seq) return;
-    listEl.innerHTML = `<div class="empty-state"><h2>잠깐 문제가 생겼어요</h2><p class="muted">${esc(e.message)}</p></div>`;
+    listEl.innerHTML = `<div class="empty-state"><h2>${t('잠깐 문제가 생겼어요')}</h2><p class="muted">${esc(e.message)}</p></div>`;
     return;
   }
   if (mySeq !== seq) return;
@@ -107,13 +108,13 @@ async function load() {
     countEl.textContent = '';
     listEl.innerHTML = `
       <div class="empty-state">
-        <h2>조건에 맞는 곳이 없어요</h2>
-        <p class="muted">거리를 넓히거나 종류를 바꿔 보세요.</p>
+        <h2>${t('조건에 맞는 곳이 없어요')}</h2>
+        <p class="muted">${t('거리를 넓히거나 종류를 바꿔 보세요.')}</p>
       </div>`;
     return;
   }
 
-  countEl.textContent = `${data.count}곳 · 평균 ★${data.avgRating.toFixed(1)}`;
+  countEl.textContent = `${t('{n}곳', { n: data.count })} · ${t('평균')} ★${data.avgRating.toFixed(1)}`;
   listEl.innerHTML = data.restaurants.map((r, i) => restItem(r, i)).join('');
   syncSave(listEl);
 }
@@ -129,7 +130,7 @@ function restItem(r, i, pick = false) {
         <span class="r-title" lang="ja">${esc(r.name)}</span>
         <span class="r-sub">
           ${typeChip(r, 'r-type')}
-          ${r.openNow ? '<span class="open-dot">영업 중</span>' : ''}
+          ${r.openNow ? `<span class="open-dot">${t('영업 중')}</span>` : ''}
         </span>
         <span class="r-meta">
           ${r.rating != null ? `<span class="star">★ ${r.rating.toFixed(1)}</span><span class="muted">(${r.ratingCount.toLocaleString()})</span>` : ''}
@@ -166,7 +167,7 @@ async function drawOne() {
     dpDrawBtn.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 240 });
     return;
   }
-  dpDrawBtn.textContent = '뽑는 중…';
+  dpDrawBtn.textContent = t('뽑는 중…');
   dpDrawBtn.disabled = true;
 
   const q = new URLSearchParams({
@@ -184,15 +185,15 @@ async function drawOne() {
       (d) => (d?.pick ? { title: d.pick.name, sub: d.pick.typeLabel } : null));
   } catch (e) {
     dpShow(dpResult, `<p class="muted dp-msg">${esc(e.message)}</p>`, false);
-    dpDrawBtn.textContent = '뽑기';
+    dpDrawBtn.textContent = t('뽑기');
     dpDrawBtn.disabled = false;
     return;
   }
-  dpDrawBtn.textContent = '다시 뽑기';
+  dpDrawBtn.textContent = t('다시 뽑기');
   dpDrawBtn.disabled = false;
 
   if (!data?.pick) {
-    dpShow(dpResult, `<p class="muted dp-msg">조건에 맞는 곳이 없어요.${dpExcluded.length ? ' 거리를 넓혀보세요.' : ''}</p>`, false);
+    dpShow(dpResult, `<p class="muted dp-msg">${t('조건에 맞는 곳이 없어요.')}${dpExcluded.length ? ` ${t('거리를 넓혀보세요.')}` : ''}</p>`, false);
     return;
   }
 
@@ -204,9 +205,9 @@ async function drawOne() {
     <div class="dp-pick">
       ${restItem(p, -1, true)}
       <div class="dp-pick-actions">
-        <button type="button" class="dp-main" data-dp-detail>가게 공개 · AI 요약</button>
-        ${p.googleMapsUri ? `<a class="dp-ico" href="${esc(p.googleMapsUri)}" target="_blank" rel="noopener" aria-label="구글 지도" title="구글 지도">${icons.map('icon')}</a>` : ''}
-        <button type="button" class="dp-ico" data-dp-swap aria-label="다시 뽑기" title="다시 뽑기">${icons.dice('icon')}</button>
+        <button type="button" class="dp-main" data-dp-detail>${t('가게 공개 · AI 요약')}</button>
+        ${p.googleMapsUri ? `<a class="dp-ico" href="${esc(p.googleMapsUri)}" target="_blank" rel="noopener" aria-label="${t('구글 지도')}" title="${t('구글 지도')}">${icons.map('icon')}</a>` : ''}
+        <button type="button" class="dp-ico" data-dp-swap aria-label="${t('다시 뽑기')}" title="${t('다시 뽑기')}">${icons.dice('icon')}</button>
         ${p.placeId ? saveButton(restKey(p.placeId), { type: 'RESTAURANT', placeId: p.placeId, lat: p.lat, lng: p.lng }, 'ico') : ''}
       </div>
     </div>`);

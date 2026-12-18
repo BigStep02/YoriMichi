@@ -7,6 +7,7 @@ import { icons, esc, dpRun, dpShow, dpMount, bindCard, TITLE_ICONS } from './ico
 import { regionKo } from './regions.js';
 import { kindLabel, kindIcon, openSpotSheet } from './spotsheet.js';
 import { saveButton, syncSave, spotKey } from './saved.js';
+import { t, isKo, nameOf, subNameOf } from './i18n.js';
 
 renderHeader();
 document.querySelector('.draw-title')?.insertAdjacentHTML('afterbegin', `<span class="title-ic">${TITLE_ICONS.spot}</span>`);
@@ -63,7 +64,7 @@ document.getElementById('open-only').addEventListener('change', (e) => { openOnl
 function fixedFromQuery(q) {
   const la = Number(q.get('lat')), ln = Number(q.get('lng'));
   if (!(q.has('lat') && q.has('lng') && la > 20 && la < 46 && ln > 122 && ln < 154)) return null;
-  return { lat: la, lng: ln, near: q.get('near') || '그곳' };
+  return { lat: la, lng: ln, near: q.get('near') || t('그곳') };
 }
 
 // ---------- 목록 ----------
@@ -72,8 +73,8 @@ const KIND_JA = { SHRINE_TEMPLE: '社', PARK_GARDEN: '園', HISTORIC: '城', MUS
 
 /** 목록 카드 한 줄. pick=true면 뽑기 결과용: 소개 두 줄을 더 보여 주고, 저장 버튼은 아래 버튼 줄에 */
 function item(s, i, pick = false) {
-  const open = s.openNow === true ? '<span class="sp-open on">영업 중</span>'
-             : s.openNow === false ? '<span class="sp-open off">영업 전·종료</span>' : '';
+  const open = s.openNow === true ? `<span class="sp-open on">${t('영업 중')}</span>`
+             : s.openNow === false ? `<span class="sp-open off">${t('영업 전·종료')}</span>` : '';
   return `
     <div class="r-item sp-item" role="button" tabindex="0" ${pick ? 'data-dp-card' : `data-i="${i}"`} data-kind="${esc(s.kind || '')}">
       <span class="sp-kind" aria-hidden="true">
@@ -82,8 +83,8 @@ function item(s, i, pick = false) {
       </span>
       <span class="r-main">
         <span class="sp-top"><span class="sp-label">${esc(kindLabel(s.kind))}</span>${open}</span>
-        <span class="r-title">${esc(s.name)}</span>
-        ${s.nameJa ? `<span class="sp-ja" lang="ja">${esc(s.nameJa)}</span>` : ''}
+        <span class="r-title"${isKo ? '' : ' lang="ja"'}>${esc(nameOf(s))}</span>
+        ${subNameOf(s) ? `<span class="sp-ja" lang="ja">${esc(subNameOf(s))}</span>` : ''}
         <span class="r-meta">
           <span class="sp-dist">${Number(s.distanceKm).toFixed(1)}km</span>
           <span class="sep">·</span><span>${esc(regionKo(s.prefecture, s.city))}</span>
@@ -111,7 +112,7 @@ async function load() {
     data = await api(`/api/spots?${q}`, { auth: false });
   } catch (e) {
     if (mySeq !== seq) return;
-    listEl.innerHTML = `<div class="empty-state"><h2>잠깐 문제가 생겼어요</h2><p class="muted">${esc(e.message)}</p></div>`;
+    listEl.innerHTML = `<div class="empty-state"><h2>${t('잠깐 문제가 생겼어요')}</h2><p class="muted">${esc(e.message)}</p></div>`;
     return;
   }
   if (mySeq !== seq) return;
@@ -131,21 +132,21 @@ function render() {
     countEl.textContent = '';
     listEl.innerHTML = `
       <div class="empty-state">
-        <h2>지금 영업 중인 놀거리가 없어요</h2>
-        <p class="muted">'영업 중인 곳만'을 끄거나 범위를 넓혀 보세요.</p>
+        <h2>${t('지금 영업 중인 놀거리가 없어요')}</h2>
+        <p class="muted">${t("'영업 중인 곳만'을 끄거나 범위를 넓혀 보세요.")}</p>
       </div>`;
     return;
   }
   if (!lastList.length) {
     listEl.innerHTML = `
       <div class="empty-state">
-        <h2>근처에 등록된 놀거리가 없어요</h2>
-        <p class="muted">범위를 넓히거나 다른 도시로 바꿔 보세요.</p>
+        <h2>${t('근처에 등록된 놀거리가 없어요')}</h2>
+        <p class="muted">${t('범위를 넓히거나 다른 도시로 바꿔 보세요.')}</p>
       </div>`;
     return;
   }
-  countEl.textContent = (data.searchedRadiusKm > radiusKm ? `${radiusKm}km 안에 없어서 ${data.searchedRadiusKm}km까지 · ` : '')
-    + `${lastList.length}곳${openOnly ? ' · 영업 중' : ''} · 가까운 순`;
+  countEl.textContent = (data.searchedRadiusKm > radiusKm ? `${t('{r}km 안에 없어서 {w}km까지', { r: radiusKm, w: data.searchedRadiusKm })} · ` : '')
+    + `${t('{n}곳', { n: lastList.length })}${openOnly ? ` · ${t('영업 중')}` : ''} · ${t('가까운 순')}`;
   listEl.innerHTML = lastList.map((s, i) => item(s, i)).join('')   // map(item)이면 3번째 인자(배열)가 pick으로 들어가 저장 버튼이 사라졌음;
   syncSave(listEl);
 }
@@ -169,7 +170,7 @@ async function drawOne() {
   if (dpBusy) return;
   const openList = lastList.filter(s => s.openNow === true);   // 뽑기는 지금 영업 중인 곳만
   if (!openList.length) {
-    dpShow(dpResult, `<p class="muted dp-msg">${lastList.length ? '지금 영업 중인 놀거리가 없어요. 범위를 넓혀 보세요.' : '뽑을 놀거리가 없어요. 범위나 위치를 바꿔 보세요.'}</p>`, false);
+    dpShow(dpResult, `<p class="muted dp-msg">${lastList.length ? t('지금 영업 중인 놀거리가 없어요. 범위를 넓혀 보세요.') : t('뽑을 놀거리가 없어요. 범위나 위치를 바꿔 보세요.')}</p>`, false);
     return;
   }
   let pool = openList.filter(s => !dpSeen.includes(s.id));
@@ -179,8 +180,8 @@ async function drawOne() {
 
   dpBusy = true;
   dpBtn.disabled = true;
-  dpBtn.textContent = '뽑는 중…';
-  await dpRun(() => null, 800, () => ({ title: s.name, sub: kindLabel(s.kind) }));
+  dpBtn.textContent = t('뽑는 중…');
+  await dpRun(() => null, 800, () => ({ title: nameOf(s), sub: kindLabel(s.kind) }));
   dpBusy = false;
   dpBtn.disabled = false;
 
@@ -188,13 +189,13 @@ async function drawOne() {
     <div class="dp-pick">
       ${item(s, -1, true)}
       <div class="dp-pick-actions">
-        <button type="button" class="dp-main" data-dp-detail>자세히 보기</button>
-        <a class="dp-ico" href="/restaurants.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(s.name)}" aria-label="근처 맛집" title="근처 맛집">${icons.fork('icon')}</a>
-        <a class="dp-ico" href="/festivals.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(s.name)}" aria-label="근처 축제" title="근처 축제">${icons.lantern('icon')}</a>
+        <button type="button" class="dp-main" data-dp-detail>${t('자세히 보기')}</button>
+        <a class="dp-ico" href="/restaurants.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(nameOf(s))}" aria-label="${t('근처 맛집')}" title="${t('근처 맛집')}">${icons.fork('icon')}</a>
+        <a class="dp-ico" href="/festivals.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(nameOf(s))}" aria-label="${t('근처 축제')}" title="${t('근처 축제')}">${icons.lantern('icon')}</a>
         ${saveButton(spotKey(s.id), { type: 'SPOT', spotId: s.id }, 'ico')}
       </div>
     </div>`);
-  dpBtn.textContent = '다시 뽑기';
+  dpBtn.textContent = t('다시 뽑기');
   dpResult.querySelector('[data-dp-detail]').addEventListener('click', () => openSpotSheet(s));
   bindCard(dpResult, () => openSpotSheet(s));
   syncSave(dpResult);
@@ -205,8 +206,8 @@ if (fixed) {
   loc = { lat: fixed.lat, lng: fixed.lng };
   document.getElementById('search-bar').innerHTML = `
     <div class="near-pill">
-      <span>📍 <b>${esc(fixed.near)}</b> 근처</span>
-      <a href="/spots.html">내 위치로 보기</a>
+      <span>📍 ${t('{place} 근처', { place: `<b>${esc(fixed.near)}</b>` })}</span>
+      <a href="/spots.html">${t('내 위치로 보기')}</a>
     </div>`;
   load();
 } else {

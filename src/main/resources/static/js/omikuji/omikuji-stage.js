@@ -7,6 +7,7 @@
 //   label(result) → { title, sub } : 번쩍인 뒤 펼쳐지는 와시 두루마리에 쓸 글 (없으면 번호만)
 // 겉면: 금 마키에 무늬(도리이·おみくじ 액자·마엽·청해파·벚꽃), 주변에 벚꽃잎이 흩날림 (동작 줄이기에선 꽃잎 없음) — omikuji-deco.js
 // 성능: WebGL 렌더러·장면은 한 번만 만들고 페이지를 옮기면 canvas만 새 패널로 옮겨 씀 (전환마다 GPU 컨텍스트·셰이더를 새로 만들지 않음)
+import { t } from '../i18n.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -185,7 +186,7 @@ function build(calm) {
   canvas.setAttribute('aria-hidden', 'true');
   const layer = document.createElement('div');
   layer.className = 'omk-layer';
-  layer.innerHTML = '<div class="omk-back"></div><div class="omk-type" aria-hidden="true"><span class="omk-kicker"></span><b class="omk-title"></b><i class="omk-rule"></i><span class="omk-sub"></span></div><div class="omk-flash"></div><button type="button" class="omk-skip" hidden>건너뛰기 ›</button>';
+  layer.innerHTML = `<div class="omk-back"></div><div class="omk-type" aria-hidden="true"><span class="omk-kicker"></span><b class="omk-title"></b><i class="omk-rule"></i><span class="omk-sub"></span></div><div class="omk-flash"></div><button type="button" class="omk-skip" hidden>${t('건너뛰기 ›')}</button>`;
   const back = layer.firstElementChild, flash = layer.querySelector('.omk-flash');
   // 건너뛰기: 결과가 오면 연출을 생략하고 바로 결과로 (응답 전이면 응답이 오는 즉시)
   const skipEl = layer.querySelector('.omk-skip');

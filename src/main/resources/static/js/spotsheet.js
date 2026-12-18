@@ -51,7 +51,7 @@ export async function openSpotSheet(s) {
   const footer = `
     <div class="r-actions" style="margin-top:0">
       <a class="btn-primary" data-spot-map href="${esc(spotMapsUrl(s))}" target="_blank" rel="noopener">${icons.map('icon')} ${t('구글 지도에서 길찾기')}</a>
-      <a class="btn-sub" href="/restaurants.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(s.name)}">${t('근처 맛집 보기 →')}</a>
+      <a class="btn-sub" href="/restaurants.html?lat=${s.lat}&lng=${s.lng}&near=${encodeURIComponent(nameOf(s))}">${t('근처 맛집 보기 →')}</a>
     </div>`;
   const wrap = mountSheet(t('놀거리 정보'), body, { footer });
   syncSave(wrap);

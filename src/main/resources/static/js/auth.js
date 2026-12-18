@@ -2,6 +2,7 @@
 import { api, setToken } from './api.js';
 import { renderHeader } from './header.js';
 import { icons } from './icons.js';
+import { t } from './i18n.js';
 
 renderHeader();
 document.getElementById('back-link').insertAdjacentHTML('afterbegin', icons.back());
@@ -59,13 +60,13 @@ function bind(form, path, validate) {
 const emailOk = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 bind(tabs.login.form, '/api/auth/login', ({ email, password }) => {
-  if (!email || !password) return '이메일과 비밀번호를 입력해 주세요.';
+  if (!email || !password) return t('이메일과 비밀번호를 입력해 주세요.');
   return null;
 });
 
 bind(tabs.signup.form, '/api/auth/signup', ({ email, password, nickname }) => {
-  if (!emailOk(email)) return '이메일 형식을 확인해 주세요.';
-  if (password.length < 8) return '비밀번호는 최소 8자 이상이어야 합니다.';
-  if (!nickname) return '닉네임을 입력해 주세요.';
+  if (!emailOk(email)) return t('이메일 형식을 확인해 주세요.');
+  if (password.length < 8) return t('비밀번호는 최소 8자 이상이어야 합니다.');
+  if (!nickname) return t('닉네임을 입력해 주세요.');
   return null;
 });

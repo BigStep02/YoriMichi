@@ -8,6 +8,7 @@ import { icons, esc, TORII } from './icons.js';
 import { sortFests, sortSpots, festCard, spotCard } from './nearrows.js';
 import { openSpotSheet } from './spotsheet.js';
 import { syncSave } from './saved.js';
+import { t } from './i18n.js';
 
 renderHeader();
 document.getElementById('back-link').insertAdjacentHTML('afterbegin', icons.back());
@@ -48,7 +49,7 @@ listEl.addEventListener('keydown', (e) => {
 
 function section(title, count, rows, empty) {
   return `
-    <div class="sec-title nb-sec"><h2>${title}</h2><span class="sec-sub">${count}곳</span></div>
+    <div class="sec-title nb-sec"><h2>${title}</h2><span class="sec-sub">${t('{n}곳', { n: count })}</span></div>
     ${rows || `<p class="muted empty-line">${esc(empty)}</p>`}`;
 }
 
@@ -56,10 +57,10 @@ function render() {
   const sv = openOnly ? spots.filter(s => s.openNow === true) : spots;
   const parts = [];
   shownSpots = sv;
-  if (tab !== 'spot') parts.push(section('🏮 오늘 열리는 축제', fests.length, fests.map(festCard).join(''),
-    festErr || '오늘 근처에서 열리는 축제는 없어요. 대신 놀거리를 둘러보세요.'));
-  if (tab !== 'fest') parts.push(section(`${TORII} 놀거리${openOnly ? ' · 영업 중' : ''}`, sv.length, sv.map(spotCard).join(''),
-    spotErr || (openOnly && spots.length ? '지금 영업 중인 곳이 없어요.' : '근처에 등록된 놀거리가 없어요. 범위를 넓혀 보세요.')));
+  if (tab !== 'spot') parts.push(section(`🏮 ${t('오늘 열리는 축제')}`, fests.length, fests.map(festCard).join(''),
+    festErr || t('오늘 근처에서 열리는 축제는 없어요. 대신 놀거리를 둘러보세요.')));
+  if (tab !== 'fest') parts.push(section(`${TORII} ${t('놀거리')}${openOnly ? ` · ${t('영업 중')}` : ''}`, sv.length, sv.map(spotCard).join(''),
+    spotErr || (openOnly && spots.length ? t('지금 영업 중인 곳이 없어요.') : t('근처에 등록된 놀거리가 없어요. 범위를 넓혀 보세요.'))));
   listEl.innerHTML = parts.join('');
   syncSave(listEl);
 }
@@ -76,8 +77,8 @@ async function load() {
   if (mySeq !== seq) return;
   fests = fr.status === 'fulfilled' ? sortFests(fr.value.festivals || []) : [];
   spots = sr.status === 'fulfilled' ? sortSpots(sr.value.spots || []) : [];
-  festErr = fr.status === 'rejected' ? fr.reason?.message || '축제를 불러오지 못했어요.' : '';
-  spotErr = sr.status === 'rejected' ? sr.reason?.message || '놀거리를 불러오지 못했어요.' : '';
+  festErr = fr.status === 'rejected' ? fr.reason?.message || t('축제를 불러오지 못했어요.') : '';
+  spotErr = sr.status === 'rejected' ? sr.reason?.message || t('놀거리를 불러오지 못했어요.') : '';
   render();
 }
 
@@ -100,7 +101,7 @@ listEl.innerHTML = '<div class="next-card skeleton-row" aria-hidden="true"></div
 async function locate(fresh = false) {
   const label = document.querySelector('[data-here-label]');
   const note = document.getElementById('here-note');
-  label.textContent = '위치 확인 중…';
+  label.textContent = t('위치 확인 중…');
   if (fresh) clearGeoCache();
   loc = await getSearchLocation();
   label.textContent = loc.label;
