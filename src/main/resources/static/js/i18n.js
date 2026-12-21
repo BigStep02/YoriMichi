@@ -8,6 +8,8 @@ export const LANGS = [
   { code: 'en', label: 'English', short: 'EN' },
   { code: 'zh-CN', label: '简体中文', short: '简' },
   { code: 'zh-TW', label: '繁體中文', short: '繁' },
+  { code: 'th', label: 'ไทย', short: 'TH' },
+  { code: 'vi', label: 'Tiếng Việt', short: 'VI' },
 ];
 const KEY = 'lang';
 const CODES = new Set(LANGS.map(l => l.code));
@@ -25,6 +27,8 @@ function detect() {
     if (l.startsWith('ja')) return 'ja';
     if (/^zh-(tw|hk|mo|hant)/.test(l)) return 'zh-TW';
     if (l.startsWith('zh')) return 'zh-CN';
+    if (/^th\b/.test(l)) return 'th';
+    if (/^vi\b/.test(l)) return 'vi';
     if (l.startsWith('en')) return 'en';
   }
   return 'en';
@@ -32,7 +36,10 @@ function detect() {
 
 export const lang = detect();
 export const isKo = lang === 'ko';
-export const LOCALE = { ko: 'ko-KR', ja: 'ja-JP', en: 'en-US', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW' }[lang];
+/** 일본 지명을 한자 대신 로마자로 보여줄 언어 */
+export const isRomaji = ['en', 'th', 'vi'].includes(lang);
+// 태국어 기본 달력은 불기(2569년)라 서기로 고정
+export const LOCALE = { ko: 'ko-KR', ja: 'ja-JP', en: 'en-US', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', th: 'th-TH-u-ca-gregory', vi: 'vi-VN' }[lang];
 const dict = isKo ? {} : (await import(`./locales/${lang}.js`)).default;
 document.documentElement.lang = lang;
 
@@ -63,7 +70,8 @@ const fmtCache = {};
 const fmt = (opts) => (fmtCache[JSON.stringify(opts)] ??= new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', ...opts }));
 const toDate = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 /** 3 → '3월' / '3月' / 'Mar' */
-export const fmtMonth = (m) => fmt({ month: 'short' }).format(new Date(Date.UTC(2000, m - 1, 1)));
+export const fmtMonth = (m) => (lang === 'vi' ? `Thg ${m}`   // Intl은 'Tháng 12'로 길게 줘서 날짜 칸을 넘침
+  : fmt({ month: 'short' }).format(new Date(Date.UTC(2000, m - 1, 1))));
 /** '2026-12-18' → '12월 18일 (금)' / '12月18日(金)' / 'Fri, Dec 18'. year=true면 연도까지 */
 export const fmtDay = (ymd, { year = false, weekday = true } = {}) =>
   fmt({ ...(year && { year: 'numeric' }), month: 'short', day: 'numeric', ...(weekday && { weekday: 'short' }) }).format(toDate(ymd));

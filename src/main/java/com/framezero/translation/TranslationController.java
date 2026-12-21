@@ -29,7 +29,7 @@ public class TranslationController {
             @RequestParam ContentType type,
             @RequestParam @Min(1) long id,
             @RequestParam
-            @Pattern(regexp = "^(ko|ja|en|zh-CN|zh-TW)$", message = "지원하지 않는 언어입니다")
+            @Pattern(regexp = "^(ko|ja|en|zh-CN|zh-TW|th|vi)$", message = "지원하지 않는 언어입니다")
             String lang) {
         return translationService.translate(type, id, lang);
     }

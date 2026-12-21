@@ -8,7 +8,7 @@ import { mountSheet, closeSheet } from './sheet.js';
 
 const GLOBE = '<svg class="icon lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></svg>';
 // 언어 카드 왼쪽 도장 글자 + 보조 이름(영어)
-const LANG_SEAL = { ko: '한', ja: 'あ', en: 'A', 'zh-CN': '简', 'zh-TW': '繁' };
+const LANG_SEAL = { ko: '한', ja: 'あ', en: 'A', 'zh-CN': '简', 'zh-TW': '繁', th: 'ก', vi: 'Vi' };
 // 보조 이름: 지금 화면 언어로 쓴 언어 이름 (한국어 화면이면 '일본어', 영어 화면이면 'Japanese')
 // 그 언어 자신이 고른 줄이면 영어 이름. 그래도 같으면(영어 화면의 English) 비움
 const DN_CODE = { 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant' };   // '중국어(중국)' 대신 '중국어(간체)'

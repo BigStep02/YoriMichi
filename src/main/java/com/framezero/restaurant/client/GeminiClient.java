@@ -97,6 +97,8 @@ public class GeminiClient {
             case "en" -> "영어";
             case "zh-CN" -> "중국어 간체";
             case "zh-TW" -> "중국어 번체";
+            case "th" -> "태국어";
+            case "vi" -> "베트남어";
             default -> "한국어";
         };
     }
@@ -104,13 +106,13 @@ public class GeminiClient {
     private static String viewerOf(String lang) {
         return switch (lang == null ? "ko" : lang) {
             case "ja" -> "일본 현지인";
-            case "en", "zh-CN", "zh-TW" -> "일본에 사는 외국인";
+            case "en", "zh-CN", "zh-TW", "th", "vi" -> "일본에 사는 외국인";
             default -> "한국인 여행자";
         };
     }
 
     private AiSummaryDto callGemini(String prompt) {
-        return callGemini(prompt, 600, AiSummaryDto.class);
+        return callGemini(prompt, 1000, AiSummaryDto.class);   // 태국어는 토큰을 많이 써서 600이면 잘릴 수 있음
     }
 
     /** 임의 JSON 응답용 (번역 등). 실패 시 null */

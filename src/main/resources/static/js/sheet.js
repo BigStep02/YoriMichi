@@ -1,6 +1,6 @@
 // 아래에서 올라오는 시트: 지역 고르기 / 날짜(기간) 고르기
 import { TEST_CITIES, cityName } from './location.js';
-import { t, fmtDay, fmtMonth, weekdays, lang } from './i18n.js';
+import { t, fmtDay, fmtMonth, weekdays, isRomaji } from './i18n.js';
 import { todayTokyo, addDays } from './dates.js';
 import { esc } from './icons.js';
 import { enableSheetSwipe, enableHSwipe } from './swipe.js';
@@ -166,7 +166,7 @@ export function openDateSheet({ from, to }, onPick) {
 
   const render = () => {
     $('[data-y]').textContent = view.getFullYear();
-    $('[data-m]').textContent = lang === 'en' ? fmtMonth(view.getMonth() + 1) : view.getMonth() + 1;   // 영어는 'Dec'처럼 이름으로
+    $('[data-m]').textContent = isRomaji ? fmtMonth(view.getMonth() + 1) : view.getMonth() + 1;   // 영어·태국어·베트남어는 'Dec'처럼 이름으로
     $('[data-wafu]').textContent = WAFU[view.getMonth()];
     const first = new Date(view);
     const lead = first.getDay();

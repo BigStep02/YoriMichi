@@ -126,7 +126,7 @@ public class RestaurantController {
             String placeId,
             @RequestParam(defaultValue = "false") boolean retry,
             @RequestParam(defaultValue = "ko")
-            @Pattern(regexp = "^(ko|ja|en|zh-CN|zh-TW)$", message = "지원하지 않는 언어입니다")
+            @Pattern(regexp = "^(ko|ja|en|zh-CN|zh-TW|th|vi)$", message = "지원하지 않는 언어입니다")
             String lang) {
         return restaurantService.summary(placeId, retry, lang);
     }

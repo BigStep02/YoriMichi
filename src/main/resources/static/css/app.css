@@ -2211,6 +2211,14 @@ a.r-item { text-decoration: none; color: inherit; }
    ══════════════════════════════════════════ */
 :lang(zh-CN) { font-family: 'SUIT', "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
 :lang(zh-TW) { font-family: 'SUIT', "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+:lang(th) { font-family: 'SUIT', "Noto Sans Thai", "Thonburi", "Leelawadee UI", system-ui, sans-serif; }
+/* SUIT에 없는 베트남어 성조 글자만 다른 글꼴로 섞이지 않게 통째로 시스템 글꼴 */
+:root:lang(vi) { --font-kr: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+:lang(vi) { font-family: var(--font-kr); }
+/* 홈 둘러보기 타일: 이름이 길어 두 줄로 */
+html:lang(vi) body .cat .name, html:lang(th) body .cat .name { white-space: normal; font-size: 14px; line-height: 1.35; }
+/* 베트남어 '진행 중'(Đang diễn ra)이 날짜 칸을 넘치지 않게 */
+html:lang(vi) body .f-item .date-box .m, html:lang(vi) body .f-item .date-box .u { font-size: 8.5px !important; letter-spacing: 0 !important; }
 .app-header .head-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lang-btn {
   flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 11px 0 9px;

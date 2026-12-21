@@ -1,5 +1,5 @@
 // 일본 지명 → 화면 언어 표기. 한국어·영어는 바꾸고, 일본어·중국어는 한자 원문 그대로. 목록에 없으면 원문.
-import { lang } from './i18n.js';
+import { lang, isRomaji } from './i18n.js';
 
 const PREF = {
   北海道: '홋카이도', 青森県: '아오모리', 岩手県: '이와테', 宮城県: '미야기', 秋田県: '아키타', 山形県: '야마가타', 福島県: '후쿠시마',
@@ -51,7 +51,7 @@ const CITY_EN = {
 
 /** '島根県', '出雲市' → '시마네 이즈모시' / 'Izumo, Shimane' / '島根県 出雲市' (이름은 예전 그대로 둠) */
 export function regionKo(prefecture, city) {
-  if (lang === 'en') {
+  if (isRomaji) {
     const p = prefecture ? (PREF_EN[prefecture] || prefecture) : '';
     const c = city ? (CITY_EN[city] || city) : '';
     if (p && c.includes(p)) return c;   // 'Chuo, Osaka' + 'Osaka' 겹침

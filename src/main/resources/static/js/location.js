@@ -1,5 +1,5 @@
 // 검색 기준 위치 결정: 현재 위치(일본 안) → 아니면 테스트 도시
-import { t, lang, isKo } from './i18n.js';
+import { t, isRomaji, isKo } from './i18n.js';
 
 export const TEST_CITIES = [
   // 홋카이도
@@ -39,8 +39,8 @@ export const TEST_CITIES = [
   { key: 'naha',      region: '규슈·오키나와', name: '나하 (국제거리)', short: '나하',    ja: '那覇', en: 'Naha', lat: 26.2150, lng: 127.6860 },
 ];
 
-/** 화면 언어에 맞는 도시 짧은 이름 (일본어·중국어는 한자, 영어는 로마자) */
-export const cityName = (c) => (isKo ? (c.short || c.name) : lang === 'en' ? c.en : c.ja);
+/** 화면 언어에 맞는 도시 짧은 이름 (일본어·중국어는 한자, 영어·태국어·베트남어는 로마자) */
+export const cityName = (c) => (isKo ? (c.short || c.name) : isRomaji ? c.en : c.ja);
 
 const CITY_KEY = 'testCity';
 const MODE_KEY = 'locationMode'; // 'geo' = 현재 위치 우선, 'city' = 테스트 도시 고정
